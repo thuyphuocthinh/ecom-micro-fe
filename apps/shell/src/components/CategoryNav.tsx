@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { Link } from "react-router";
 import { useRootCategoriesQuery } from "@/hooks/common/useRootCategoriesQuery.ts";
 import {
@@ -15,7 +16,7 @@ const LINK_CLASSES =
  * categories in between are the API's (the same query as the home page, so one call for both); while they
  * load, or if the API fails, only the two fixed links show: no link is made up.
  */
-export function CategoryNav() {
+export const CategoryNav = memo(function CategoryNav() {
   const { data: categories = [] } = useRootCategoriesQuery();
 
   return (
@@ -49,4 +50,4 @@ export function CategoryNav() {
       </Link>
     </nav>
   );
-}
+});

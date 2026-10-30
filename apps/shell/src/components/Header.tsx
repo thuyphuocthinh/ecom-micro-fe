@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useState, memo, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams, useLocation } from "react-router";
 import {
   Button,
@@ -15,6 +15,33 @@ import { formatCartAriaLabel } from "@/utils/cart.ts";
 import { Icon } from "@/components/common/Icon.tsx";
 import { CategoryNav } from "@/components/CategoryNav.tsx";
 import { prefetchOnIntent } from "@/libs/remote-loaders.ts";
+
+interface CartButtonProps {
+  cartCount: number;
+}
+
+const CartButton = memo(function CartButton({ cartCount }: CartButtonProps) {
+  const cartAriaLabel = formatCartAriaLabel(cartCount);
+  return (
+    <Link
+      to="/cart"
+      aria-label={cartAriaLabel}
+      {...prefetchOnIntent("/cart")}
+      className="inline-flex items-center gap-2 min-h-11 px-3 rounded-control text-ink font-semibold text-[14.5px] hover:bg-ink/6 transition-colors"
+    >
+      <Icon name="cart" size={20} className="size-5" />
+      <span className="hidden sm:inline">Giỏ hàng</span>
+      {cartCount > 0 && (
+        <span
+          aria-hidden="true"
+          className="tnum min-w-[22px] h-[22px] px-1.5 rounded-full bg-brand text-white text-xs font-bold inline-flex items-center justify-center"
+        >
+          {cartCount}
+        </span>
+      )}
+    </Link>
+  );
+});
 
 export function Header() {
   const { status, user, cartCount, logout } = useAuth();
@@ -44,7 +71,6 @@ export function Header() {
   };
 
   const { displayName, initial, avatarUrl } = getUserAvatarInfo(user);
-  const cartAriaLabel = formatCartAriaLabel(cartCount);
 
   return (
     <header className="bg-white border-b border-line text-ink">
@@ -101,23 +127,7 @@ export function Header() {
           className="flex items-center gap-2 sm:gap-3"
         >
           {/* Giỏ hàng to the LEFT */}
-          <Link
-            to="/cart"
-            aria-label={cartAriaLabel}
-            {...prefetchOnIntent("/cart")}
-            className="inline-flex items-center gap-2 min-h-11 px-3 rounded-control text-ink font-semibold text-[14.5px] hover:bg-ink/6 transition-colors"
-          >
-            <Icon name="cart" size={20} className="size-5" />
-            <span className="hidden sm:inline">Giỏ hàng</span>
-            {cartCount > 0 && (
-              <span
-                aria-hidden="true"
-                className="tnum min-w-[22px] h-[22px] px-1.5 rounded-full bg-brand text-white text-xs font-bold inline-flex items-center justify-center"
-              >
-                {cartCount}
-              </span>
-            )}
-          </Link>
+          <CartButton cartCount={cartCount} />
 
           {/* Account Section to the RIGHT */}
           {status === "checking" ? (

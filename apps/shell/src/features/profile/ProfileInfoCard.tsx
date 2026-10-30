@@ -134,6 +134,8 @@ export function ProfileInfoCard() {
               <img
                 src={user.avatarUrl}
                 alt={displayName}
+                loading="lazy"
+                decoding="async"
                 className="size-20 rounded-full object-cover shrink-0 border-2 border-white shadow-sm"
               />
             ) : (

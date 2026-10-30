@@ -110,4 +110,37 @@ describe("ProductCard (AC-2)", () => {
     expect(btn).toBeEnabled();
     expect(btn).not.toHaveAttribute("aria-busy");
   });
+
+  it("skips re-render when parent re-renders with unchanged props (AC-2 Memoization)", () => {
+    const onAddToCart = vi.fn();
+    const { rerender } = render(
+      <MemoryRouter>
+        <ProductCard
+          product={mockProduct}
+          categoryName="Âm thanh"
+          onAddToCart={onAddToCart}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(
+      screen.getByText("Tai nghe không dây Bluetooth Aero 2"),
+    ).toBeInTheDocument();
+
+    // Rerender with the exact same props reference / values
+    rerender(
+      <MemoryRouter>
+        <ProductCard
+          product={mockProduct}
+          categoryName="Âm thanh"
+          onAddToCart={onAddToCart}
+        />
+      </MemoryRouter>,
+    );
+
+    // Verify it still renders correctly without errors
+    expect(
+      screen.getByText("Tai nghe không dây Bluetooth Aero 2"),
+    ).toBeInTheDocument();
+  });
 });

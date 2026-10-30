@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { Link } from "react-router";
 import { Image, Tag, Button, Tooltip } from "@ecom/ui";
 import { Icon } from "@/components/common/Icon.tsx";
@@ -16,7 +17,7 @@ export interface ProductCardProps {
   isAdding?: boolean;
 }
 
-export function ProductCard({
+function ProductCardComponent({
   product,
   categoryName,
   onAddToCart,
@@ -159,3 +160,17 @@ export function ProductCard({
     </div>
   );
 }
+
+export const ProductCard = memo(
+  ProductCardComponent,
+  (prev, next) =>
+    prev.product.id === next.product.id &&
+    prev.product.updatedAt === next.product.updatedAt &&
+    prev.product.minPrice === next.product.minPrice &&
+    prev.product.inStock === next.product.inStock &&
+    prev.product.onSale === next.product.onSale &&
+    prev.product.discountPercent === next.product.discountPercent &&
+    prev.categoryName === next.categoryName &&
+    prev.isAdding === next.isAdding &&
+    prev.onAddToCart === next.onAddToCart,
+);
