@@ -126,4 +126,35 @@ describe("Image component", () => {
       ).toBe(true);
     });
   });
+
+  describe("shimmer skeleton & responsive props (Phase 3)", () => {
+    it("displays shimmer pulse animation until loaded", () => {
+      render(<Image src="https://example.com/test.jpg" alt="Shimmer test" />);
+
+      const img = screen.getByRole("img", { name: "Shimmer test" });
+      expect(img.className).toContain("animate-pulse");
+
+      // Trigger load
+      fireEvent.load(img);
+      expect(img.className).not.toContain("animate-pulse");
+    });
+
+    it("passes srcSet and sizes for responsive image rendering", () => {
+      render(
+        <Image
+          src="https://example.com/test-800.jpg"
+          srcSet="https://example.com/test-400.jpg 400w, https://example.com/test-800.jpg 800w"
+          sizes="(max-width: 600px) 400px, 800px"
+          alt="Responsive test"
+        />,
+      );
+
+      const img = screen.getByRole("img", { name: "Responsive test" });
+      expect(img).toHaveAttribute(
+        "srcset",
+        "https://example.com/test-400.jpg 400w, https://example.com/test-800.jpg 800w",
+      );
+      expect(img).toHaveAttribute("sizes", "(max-width: 600px) 400px, 800px");
+    });
+  });
 });

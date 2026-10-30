@@ -9,6 +9,8 @@ import { cx } from "./cx";
 
 export interface ImageProps extends Omit<ComponentProps<"img">, "src"> {
   src?: string | null;
+  srcSet?: string;
+  sizes?: string;
   alt?: string;
   /** URL ảnh dự phòng nếu src chính bị lỗi 404 hoặc không tải được */
   fallbackSrc?: string;
@@ -16,19 +18,25 @@ export interface ImageProps extends Omit<ComponentProps<"img">, "src"> {
   fallback?: ReactNode;
   /** Cho phép chèn link rel="preload" vào document head để tải trước */
   preload?: boolean;
+  /** Bật animation shimmer skeleton trong khi ảnh đang tải (mặc định true) */
+  shimmer?: boolean;
 }
 
 /**
  * Image component hỗ trợ fallback khi ảnh lỗi hoặc thiếu src,
  * hỗ trợ fallbackSrc và tùy chọn preload ảnh vào document head.
+ * Hỗ trợ shimmer skeleton animation khi tải và responsive image (srcSet, sizes).
  * Mặc định tải lười (`loading="lazy"`, `decoding="async"`); trang có thể đè bằng thuộc tính của riêng nó.
  */
 export function Image({
   src,
+  srcSet,
+  sizes,
   alt = "",
   fallbackSrc,
   fallback,
   preload = false,
+  shimmer = true,
   className,
   onLoad,
   onError,
@@ -36,12 +44,14 @@ export function Image({
 }: ImageProps) {
   const [currentSrc, setCurrentSrc] = useState<string | null>(src ?? null);
   const [hasError, setHasError] = useState(!src);
+  const [isLoaded, setIsLoaded] = useState(false);
   const [attemptedFallbackSrc, setAttemptedFallbackSrc] = useState(false);
 
   useEffect(() => {
     setCurrentSrc(src ?? null);
     setHasError(!src);
     setAttemptedFallbackSrc(false);
+    setIsLoaded(false);
   }, [src]);
 
   // Preload ảnh vào document.head nếu được yêu cầu
@@ -68,6 +78,7 @@ export function Image({
   };
 
   const handleLoad = (e: SyntheticEvent<HTMLImageElement>) => {
+    setIsLoaded(true);
     setHasError(false);
     onLoad?.(e);
   };
@@ -111,8 +122,15 @@ export function Image({
       loading="lazy"
       decoding="async"
       src={currentSrc}
+      srcSet={srcSet}
+      sizes={sizes}
       alt={alt}
-      className={className}
+      className={cx(
+        className,
+        shimmer &&
+          !isLoaded &&
+          "animate-pulse bg-[#f1f3f6] dark:bg-neutral-800",
+      )}
       onError={handleError}
       onLoad={handleLoad}
       {...props}
