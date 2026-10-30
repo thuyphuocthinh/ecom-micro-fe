@@ -1,5 +1,12 @@
-import { useState, type FormEvent } from "react";
-import { Button } from "@ecom/ui";
+import { useEffect } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Button, TextField } from "@ecom/ui";
+import {
+  priceRangeFilterSchema,
+  type PriceRangeFormInput,
+  type PriceRangeFormValues,
+} from "../schemas/price-range.schema.ts";
 
 export interface PriceRangeFilterProps {
   minPrice?: number;
@@ -26,24 +33,27 @@ export function PriceRangeFilter({
   onApply,
   onClear,
 }: PriceRangeFilterProps) {
-  const [localMin, setLocalMin] = useState<string>(
-    minPrice !== undefined ? String(minPrice) : "",
-  );
-  const [localMax, setLocalMax] = useState<string>(
-    maxPrice !== undefined ? String(maxPrice) : "",
-  );
-  const [error, setError] = useState<string | null>(null);
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<PriceRangeFormInput, any, PriceRangeFormValues>({
+    resolver: zodResolver(priceRangeFilterSchema),
+    mode: "onSubmit",
+    defaultValues: {
+      minPrice: minPrice !== undefined ? String(minPrice) : "",
+      maxPrice: maxPrice !== undefined ? String(maxPrice) : "",
+    },
+  });
 
-  // Sync state if props change from outside
-  const [prevMin, setPrevMin] = useState(minPrice);
-  const [prevMax, setPrevMax] = useState(maxPrice);
-  if (prevMin !== minPrice || prevMax !== maxPrice) {
-    setPrevMin(minPrice);
-    setPrevMax(maxPrice);
-    setLocalMin(minPrice !== undefined ? String(minPrice) : "");
-    setLocalMax(maxPrice !== undefined ? String(maxPrice) : "");
-    setError(null);
-  }
+  // Sync form values when external props change
+  useEffect(() => {
+    reset({
+      minPrice: minPrice !== undefined ? String(minPrice) : "",
+      maxPrice: maxPrice !== undefined ? String(maxPrice) : "",
+    });
+  }, [minPrice, maxPrice, reset]);
 
   // Determine which preset is active
   const activePreset = PRESETS.find((p) => {
@@ -54,48 +64,28 @@ export function PriceRangeFilter({
   const handleSelectPreset = (presetId: string) => {
     const preset = PRESETS.find((p) => p.id === presetId);
     if (!preset || preset.id === "all") {
-      setLocalMin("");
-      setLocalMax("");
-      setError(null);
+      reset({ minPrice: "", maxPrice: "" });
       onClear();
       return;
     }
-    setLocalMin(preset.min !== undefined ? String(preset.min) : "");
-    setLocalMax(preset.max !== undefined ? String(preset.max) : "");
-    setError(null);
+    reset({
+      minPrice: preset.min !== undefined ? String(preset.min) : "",
+      maxPrice: preset.max !== undefined ? String(preset.max) : "",
+    });
     onApply({ minPrice: preset.min, maxPrice: preset.max });
   };
 
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    const min = localMin.trim() ? Number(localMin) : undefined;
-    const max = localMax.trim() ? Number(localMax) : undefined;
-
-    if (min !== undefined && isNaN(min)) {
-      setError("Giá tối thiểu không hợp lệ");
-      return;
-    }
-    if (max !== undefined && isNaN(max)) {
-      setError("Giá tối đa không hợp lệ");
-      return;
-    }
-    if (min !== undefined && max !== undefined && min > max) {
-      setError("Giá tối thiểu phải nhỏ hơn hoặc bằng giá tối đa");
-      return;
-    }
-
-    setError(null);
-    onApply({ minPrice: min, maxPrice: max });
+  const onSubmit = (data: PriceRangeFormValues) => {
+    onApply({ minPrice: data.minPrice, maxPrice: data.maxPrice });
   };
 
   const handleClear = () => {
-    setLocalMin("");
-    setLocalMax("");
-    setError(null);
+    reset({ minPrice: "", maxPrice: "" });
     onClear();
   };
 
   const hasFilter = minPrice !== undefined || maxPrice !== undefined;
+  const generalError = errors.minPrice?.message || errors.maxPrice?.message;
 
   return (
     <fieldset className="border-0 p-0 m-0 flex flex-col gap-3">
@@ -114,7 +104,7 @@ export function PriceRangeFilter({
         )}
       </div>
 
-      {/* Preset Radio Options (from storefront mockup) */}
+      {/* Preset Radio Options */}
       <div className="flex flex-col">
         {PRESETS.map((preset) => {
           const isChecked =
@@ -146,52 +136,43 @@ export function PriceRangeFilter({
       </div>
 
       {/* Custom Min / Max Inputs */}
-      <form onSubmit={handleSubmit} className="flex flex-col gap-2.5 pt-1">
+      <form
+        onSubmit={handleSubmit(onSubmit)}
+        className="flex flex-col gap-2.5 pt-1"
+      >
         <div className="flex items-center gap-2">
           <div className="flex-1 min-w-0">
-            <label htmlFor="min-price" className="sr-only">
-              Giá tối thiểu
-            </label>
-            <input
+            <TextField
               id="min-price"
+              label={<span className="sr-only">Giá tối thiểu</span>}
               type="number"
               min="0"
               step="10000"
               placeholder="Từ ₫"
-              value={localMin}
-              onChange={(e) => {
-                setLocalMin(e.target.value);
-                setError(null);
-              }}
-              className="w-full px-3 py-1.5 text-sm rounded-[8px] border border-line bg-white text-ink focus:border-brand focus:outline-none tnum"
+              className="text-sm tnum px-3 py-1.5 min-h-[38px] rounded-[8px]"
+              {...register("minPrice")}
             />
           </div>
 
-          <span className="text-muted text-xs select-none">—</span>
+          <span className="text-muted text-xs select-none self-center">—</span>
 
           <div className="flex-1 min-w-0">
-            <label htmlFor="max-price" className="sr-only">
-              Giá tối đa
-            </label>
-            <input
+            <TextField
               id="max-price"
+              label={<span className="sr-only">Giá tối đa</span>}
               type="number"
               min="0"
               step="10000"
               placeholder="Đến ₫"
-              value={localMax}
-              onChange={(e) => {
-                setLocalMax(e.target.value);
-                setError(null);
-              }}
-              className="w-full px-3 py-1.5 text-sm rounded-[8px] border border-line bg-white text-ink focus:border-brand focus:outline-none tnum"
+              className="text-sm tnum px-3 py-1.5 min-h-[38px] rounded-[8px]"
+              {...register("maxPrice")}
             />
           </div>
         </div>
 
-        {error && (
+        {generalError && (
           <p role="alert" className="text-xs font-medium text-err">
-            {error}
+            {generalError}
           </p>
         )}
 

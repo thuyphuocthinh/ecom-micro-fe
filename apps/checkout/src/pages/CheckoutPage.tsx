@@ -23,6 +23,7 @@ import {
   CheckoutSummaryAside,
   type NewAddressFormData,
 } from "@/features/checkout/components";
+import { isNewAddressFormComplete } from "@/features/checkout/utils";
 import type { PaymentMethod } from "@/types";
 
 export function CheckoutPage() {
@@ -94,14 +95,7 @@ export function CheckoutPage() {
   };
 
   const isNewAddressIncomplete =
-    selectedAddressId === "new" &&
-    !(
-      newAddressData.recipientName.trim() &&
-      newAddressData.phone.trim() &&
-      newAddressData.provinceCode &&
-      newAddressData.wardCode &&
-      newAddressData.street.trim()
-    );
+    selectedAddressId === "new" && !isNewAddressFormComplete(newAddressData);
 
   const handlePlaceOrder = async () => {
     if (isCartEmpty) {

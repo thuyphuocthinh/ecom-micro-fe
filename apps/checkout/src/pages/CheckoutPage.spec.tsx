@@ -343,18 +343,29 @@ describe("CheckoutPage Integration", () => {
     const nameInput = screen.getByLabelText("Họ và tên người nhận");
     const phoneInput = screen.getByLabelText("Số điện thoại");
     const streetInput = screen.getByLabelText("Số nhà, tên đường");
-    const provinceSelect = screen.getByLabelText("Tỉnh, thành phố");
+    const provinceBtn = screen.getByRole("button", { name: "Tỉnh, thành phố" });
 
     await user.type(nameInput, "Trần Thị B");
     await user.type(phoneInput, "0988776655");
     await user.type(streetInput, "50 Đường Mới");
-    await user.selectOptions(provinceSelect, "01");
+
+    await user.click(provinceBtn);
+    const provinceOption = await screen.findByRole("option", {
+      name: "Thành phố Hà Nội",
+    });
+    await user.click(provinceOption);
 
     await waitFor(() => {
-      expect(screen.getByLabelText("Phường, xã")).toBeEnabled();
+      const wardBtn = screen.getByRole("button", { name: "Phường, xã" });
+      expect(wardBtn).toBeEnabled();
     });
-    const wardSelect = screen.getByLabelText("Phường, xã");
-    await user.selectOptions(wardSelect, "001");
+
+    const wardBtn = screen.getByRole("button", { name: "Phường, xã" });
+    await user.click(wardBtn);
+    const wardOption = await screen.findByRole("option", {
+      name: "Phường Phúc Xá",
+    });
+    await user.click(wardOption);
 
     // Click "Đặt hàng và thanh toán"
     const placeBtn = screen.getByRole("button", {

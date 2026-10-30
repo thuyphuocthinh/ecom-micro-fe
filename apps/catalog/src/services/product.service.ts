@@ -45,7 +45,7 @@ export const productService = {
     // The client has already taken the list out of the answer: `res.data` is the list and `res.meta`
     // is the paging (`nextCursor` or `page`/`total`), side by side.
     return {
-      data: (res.data ?? []) as Product[],
+      data: (res.data ?? []) as unknown as Product[],
       meta: (res.meta ?? {}) as ProductsPageMeta,
     };
   },

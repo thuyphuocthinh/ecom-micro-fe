@@ -1,19 +1,12 @@
-export interface NewAddressFormData {
-  recipientName: string;
-  phone: string;
-  provinceCode: string;
-  wardCode: string;
-  street: string;
-}
+import {
+  newAddressSchema,
+  type NewAddressFormData,
+} from "../schemas/address.schema.ts";
+
+export type { NewAddressFormData };
 
 export function isNewAddressFormComplete(
   formData: NewAddressFormData,
 ): boolean {
-  return Boolean(
-    formData.recipientName.trim() &&
-    formData.phone.trim() &&
-    formData.provinceCode &&
-    formData.wardCode &&
-    formData.street.trim(),
-  );
+  return newAddressSchema.safeParse(formData).success;
 }

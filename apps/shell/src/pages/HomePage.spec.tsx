@@ -465,9 +465,10 @@ describe("HomePage add to cart when signed in", () => {
   };
 
   it("sends the SKU to the server cart (POST) and not to this browser, then tells the header", async () => {
-    const addItem = vi
-      .spyOn(cartService, "addItem")
-      .mockResolvedValue({ data: {}, replayed: false });
+    const addItem = vi.spyOn(cartService, "addItem").mockResolvedValue({
+      data: { skuId: "sku-2", quantity: 1, addedPrice: 100000 },
+      replayed: false,
+    });
     const cartChangedHandler = vi.fn();
     window.addEventListener("cart:changed", cartChangedHandler);
 
@@ -525,7 +526,11 @@ describe("HomePage add to cart when signed in", () => {
     const addItem = vi.spyOn(cartService, "addItem").mockImplementation(
       () =>
         new Promise((resolve) => {
-          finish = () => resolve({ data: {}, replayed: false });
+          finish = () =>
+            resolve({
+              data: { skuId: "sku-2", quantity: 1, addedPrice: 100000 },
+              replayed: false,
+            });
         }),
     );
 
@@ -561,7 +566,11 @@ describe("HomePage add to cart when signed in", () => {
     vi.spyOn(cartService, "addItem").mockImplementation(
       () =>
         new Promise((resolve) => {
-          finish = () => resolve({ data: {}, replayed: false });
+          finish = () =>
+            resolve({
+              data: { skuId: "sku-2", quantity: 1, addedPrice: 100000 },
+              replayed: false,
+            });
         }),
     );
 

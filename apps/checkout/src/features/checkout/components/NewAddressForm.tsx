@@ -1,9 +1,12 @@
-import type { ChangeEvent } from "react";
+import { useMemo } from "react";
+import { useForm, useWatch } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { TextField, Dropdown } from "@ecom/ui";
 import type { Province, Ward } from "@/types";
 import {
-  isNewAddressFormComplete,
+  newAddressSchema,
   type NewAddressFormData,
-} from "@/features/checkout/utils";
+} from "../schemas/address.schema.ts";
 
 export type { NewAddressFormData };
 
@@ -22,148 +25,116 @@ export function NewAddressForm({
   wards,
   isLoadingWards = false,
 }: NewAddressFormProps) {
-  const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
-    onChange({ [name]: value });
-  };
+  const {
+    register,
+    control,
+    setValue,
+    formState: { errors },
+  } = useForm<NewAddressFormData>({
+    resolver: zodResolver(newAddressSchema),
+    mode: "onTouched",
+    values: formData,
+  });
 
-  const handleProvinceChange = (e: ChangeEvent<HTMLSelectElement>) => {
-    const provinceCode = e.target.value;
-    onChange({
-      provinceCode,
-      wardCode: "", // reset ward when province changes
-    });
-  };
+  const provinceCode =
+    useWatch({ control, name: "provinceCode" }) || formData.provinceCode;
+  const wardCode = useWatch({ control, name: "wardCode" }) || formData.wardCode;
 
-  const handleWardChange = (e: ChangeEvent<HTMLSelectElement>) => {
-    onChange({ wardCode: e.target.value });
-  };
+  const provinceOptions = useMemo(
+    () =>
+      provinces.map((p) => ({
+        value: p.code,
+        label: p.fullName || p.name,
+      })),
+    [provinces],
+  );
 
-  const isComplete = isNewAddressFormComplete(formData);
+  const wardOptions = useMemo(
+    () =>
+      wards.map((w) => ({
+        value: w.code,
+        label: w.fullName || w.name,
+      })),
+    [wards],
+  );
 
   return (
     <div className="space-y-4 pt-2">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {/* Recipient Name */}
-        <div className="flex flex-col gap-1.5">
-          <label
-            htmlFor="recipientName"
-            className="text-xs font-semibold text-ink uppercase tracking-wider"
-          >
-            Họ và tên người nhận
-          </label>
-          <input
-            id="recipientName"
-            name="recipientName"
-            type="text"
-            autoComplete="name"
-            placeholder="Nguyễn Văn A…"
-            value={formData.recipientName}
-            onChange={handleInputChange}
-            className="w-full min-h-[46px] px-3.5 rounded-xl border border-line bg-canvas text-ink text-sm focus:outline-none focus:ring-2 focus:ring-brand focus:border-transparent transition"
-          />
-        </div>
+        <TextField
+          id="recipientName"
+          label="Họ và tên người nhận"
+          autoComplete="name"
+          placeholder="Nguyễn Văn A…"
+          error={errors.recipientName?.message}
+          {...register("recipientName", {
+            onChange: (e) => onChange({ recipientName: e.target.value }),
+          })}
+        />
 
         {/* Phone */}
-        <div className="flex flex-col gap-1.5">
-          <label
-            htmlFor="phone"
-            className="text-xs font-semibold text-ink uppercase tracking-wider"
-          >
-            Số điện thoại
-          </label>
-          <input
-            id="phone"
-            name="phone"
-            type="tel"
-            autoComplete="tel"
-            inputMode="tel"
-            placeholder="0901 234 567"
-            value={formData.phone}
-            onChange={handleInputChange}
-            className="w-full min-h-[46px] px-3.5 rounded-xl border border-line bg-canvas text-ink text-sm focus:outline-none focus:ring-2 focus:ring-brand focus:border-transparent transition"
-          />
-        </div>
+        <TextField
+          id="phone"
+          label="Số điện thoại"
+          type="tel"
+          autoComplete="tel"
+          inputMode="tel"
+          placeholder="0901 234 567"
+          error={errors.phone?.message}
+          {...register("phone", {
+            onChange: (e) => onChange({ phone: e.target.value }),
+          })}
+        />
 
         {/* Province */}
-        <div className="flex flex-col gap-1.5">
-          <label
-            htmlFor="province"
-            className="text-xs font-semibold text-ink uppercase tracking-wider"
-          >
-            Tỉnh, thành phố
-          </label>
-          <select
-            id="province"
-            name="provinceCode"
-            autoComplete="address-level1"
-            value={formData.provinceCode}
-            onChange={handleProvinceChange}
-            className="w-full min-h-[46px] px-3.5 rounded-xl border border-line bg-canvas text-ink text-sm focus:outline-none focus:ring-2 focus:ring-brand focus:border-transparent transition"
-          >
-            <option value="">Chọn tỉnh, thành phố</option>
-            {provinces.map((p) => (
-              <option key={p.code} value={p.code}>
-                {p.fullName || p.name}
-              </option>
-            ))}
-          </select>
-        </div>
+        <Dropdown
+          id="province"
+          label="Tỉnh, thành phố"
+          placeholder="Chọn tỉnh, thành phố"
+          options={provinceOptions}
+          value={provinceCode}
+          onChange={(val) => {
+            setValue("provinceCode", val, { shouldValidate: true });
+            setValue("wardCode", "", { shouldValidate: true });
+            onChange({ provinceCode: val, wardCode: "" });
+          }}
+          error={errors.provinceCode?.message}
+          searchable
+          searchPlaceholder="Tìm tỉnh, thành phố…"
+        />
 
         {/* Ward */}
-        <div className="flex flex-col gap-1.5">
-          <label
-            htmlFor="ward"
-            className="text-xs font-semibold text-ink uppercase tracking-wider"
-          >
-            Phường, xã
-          </label>
-          <select
-            id="ward"
-            name="wardCode"
-            autoComplete="address-level2"
-            value={formData.wardCode}
-            onChange={handleWardChange}
-            disabled={!formData.provinceCode || isLoadingWards}
-            className="w-full min-h-[46px] px-3.5 rounded-xl border border-line bg-canvas text-ink text-sm disabled:opacity-50 disabled:bg-surface-sunken focus:outline-none focus:ring-2 focus:ring-brand focus:border-transparent transition"
-          >
-            <option value="">
-              {isLoadingWards ? "Đang tải…" : "Chọn phường, xã"}
-            </option>
-            {wards.map((w) => (
-              <option key={w.code} value={w.code}>
-                {w.fullName || w.name}
-              </option>
-            ))}
-          </select>
-        </div>
+        <Dropdown
+          id="ward"
+          label="Phường, xã"
+          placeholder={isLoadingWards ? "Đang tải…" : "Chọn phường, xã"}
+          options={wardOptions}
+          value={wardCode}
+          onChange={(val) => {
+            setValue("wardCode", val, { shouldValidate: true });
+            onChange({ wardCode: val });
+          }}
+          disabled={!provinceCode || isLoadingWards}
+          error={errors.wardCode?.message}
+          searchable
+          searchPlaceholder="Tìm phường, xã…"
+        />
 
         {/* Street */}
-        <div className="flex flex-col gap-1.5 sm:col-span-2">
-          <label
-            htmlFor="street"
-            className="text-xs font-semibold text-ink uppercase tracking-wider"
-          >
-            Số nhà, tên đường
-          </label>
-          <input
+        <div className="sm:col-span-2">
+          <TextField
             id="street"
-            name="street"
-            type="text"
+            label="Số nhà, tên đường"
             autoComplete="address-line1"
             placeholder="12 Đường Thử…"
-            value={formData.street}
-            onChange={handleInputChange}
-            className="w-full min-h-[46px] px-3.5 rounded-xl border border-line bg-canvas text-ink text-sm focus:outline-none focus:ring-2 focus:ring-brand focus:border-transparent transition"
+            error={errors.street?.message}
+            {...register("street", {
+              onChange: (e) => onChange({ street: e.target.value }),
+            })}
           />
         </div>
       </div>
-
-      {!isComplete && (
-        <p className="text-xs text-muted" aria-live="polite">
-          Điền đủ các ô trên để đặt hàng.
-        </p>
-      )}
     </div>
   );
 }
