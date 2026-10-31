@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { forwardRef, useImperativeHandle, useMemo, useEffect } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { TextField, Dropdown } from "@ecom/ui";
@@ -10,35 +10,75 @@ import {
 
 export type { NewAddressFormData };
 
+export interface NewAddressFormHandle {
+  validateAndGetValues: () => Promise<NewAddressFormData | null>;
+  getValues: () => NewAddressFormData;
+  isValid: () => boolean;
+}
+
 export interface NewAddressFormProps {
-  formData: NewAddressFormData;
-  onChange: (patch: Partial<NewAddressFormData>) => void;
+  formData?: NewAddressFormData;
+  onChange?: (patch: Partial<NewAddressFormData>) => void;
+  onValidityChange?: (isValid: boolean) => void;
+  onProvinceChange?: (provinceCode: string) => void;
   provinces: Province[];
   wards: Ward[];
   isLoadingWards?: boolean;
 }
 
-export function NewAddressForm({
-  formData,
-  onChange,
-  provinces,
-  wards,
-  isLoadingWards = false,
-}: NewAddressFormProps) {
+export const NewAddressForm = forwardRef<
+  NewAddressFormHandle,
+  NewAddressFormProps
+>(function NewAddressForm(
+  {
+    formData,
+    onChange,
+    onValidityChange,
+    onProvinceChange,
+    provinces,
+    wards,
+    isLoadingWards = false,
+  },
+  ref,
+) {
   const {
     register,
     control,
     setValue,
-    formState: { errors },
+    trigger,
+    getValues,
+    formState: { errors, isValid },
   } = useForm<NewAddressFormData>({
     resolver: zodResolver(newAddressSchema),
     mode: "onTouched",
     values: formData,
+    defaultValues: formData ?? {
+      recipientName: "",
+      phone: "",
+      provinceCode: "",
+      wardCode: "",
+      street: "",
+    },
   });
 
+  useImperativeHandle(ref, () => ({
+    validateAndGetValues: async () => {
+      const valid = await trigger();
+      if (!valid) return null;
+      return getValues();
+    },
+    getValues,
+    isValid: () => isValid,
+  }));
+
+  useEffect(() => {
+    onValidityChange?.(isValid);
+  }, [isValid, onValidityChange]);
+
   const provinceCode =
-    useWatch({ control, name: "provinceCode" }) || formData.provinceCode;
-  const wardCode = useWatch({ control, name: "wardCode" }) || formData.wardCode;
+    useWatch({ control, name: "provinceCode" }) || formData?.provinceCode || "";
+  const wardCode =
+    useWatch({ control, name: "wardCode" }) || formData?.wardCode || "";
 
   const provinceOptions = useMemo(
     () =>
@@ -69,7 +109,7 @@ export function NewAddressForm({
           placeholder="Nguyễn Văn A…"
           error={errors.recipientName?.message}
           {...register("recipientName", {
-            onChange: (e) => onChange({ recipientName: e.target.value }),
+            onChange: (e) => onChange?.({ recipientName: e.target.value }),
           })}
         />
 
@@ -83,7 +123,7 @@ export function NewAddressForm({
           placeholder="0901 234 567"
           error={errors.phone?.message}
           {...register("phone", {
-            onChange: (e) => onChange({ phone: e.target.value }),
+            onChange: (e) => onChange?.({ phone: e.target.value }),
           })}
         />
 
@@ -97,7 +137,8 @@ export function NewAddressForm({
           onChange={(val) => {
             setValue("provinceCode", val, { shouldValidate: true });
             setValue("wardCode", "", { shouldValidate: true });
-            onChange({ provinceCode: val, wardCode: "" });
+            onChange?.({ provinceCode: val, wardCode: "" });
+            onProvinceChange?.(val);
           }}
           error={errors.provinceCode?.message}
           searchable
@@ -113,7 +154,7 @@ export function NewAddressForm({
           value={wardCode}
           onChange={(val) => {
             setValue("wardCode", val, { shouldValidate: true });
-            onChange({ wardCode: val });
+            onChange?.({ wardCode: val });
           }}
           disabled={!provinceCode || isLoadingWards}
           error={errors.wardCode?.message}
@@ -130,11 +171,11 @@ export function NewAddressForm({
             placeholder="12 Đường Thử…"
             error={errors.street?.message}
             {...register("street", {
-              onChange: (e) => onChange({ street: e.target.value }),
+              onChange: (e) => onChange?.({ street: e.target.value }),
             })}
           />
         </div>
       </div>
     </div>
   );
-}
+});

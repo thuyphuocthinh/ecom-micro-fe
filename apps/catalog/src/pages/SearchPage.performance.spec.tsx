@@ -86,6 +86,14 @@ beforeEach(() => {
   );
 });
 
+const selectSortOption = async (
+  user: ReturnType<typeof userEvent.setup>,
+  label: string,
+) => {
+  await user.click(screen.getByLabelText("Sắp xếp:"));
+  await user.click(screen.getByRole("option", { name: label }));
+};
+
 describe("no skeleton while the page refreshes in the background (AC-9)", () => {
   it("shows the skeleton only on the very first load", async () => {
     const first = deferred<unknown>();
@@ -149,10 +157,7 @@ describe("a new filter keeps the old results until the new ones arrive (AC-10)",
       next.promise as never,
     );
 
-    await user.selectOptions(
-      screen.getByRole("combobox", { name: "Sắp xếp:" }),
-      "price_asc",
-    );
+    await selectSortOption(user, "Giá thấp đến cao");
 
     // Waiting for the answer: the old cards are still there, dimmed, and there is no skeleton
     await waitFor(() =>
@@ -193,10 +198,7 @@ describe("a new filter keeps the old results until the new ones arrive (AC-10)",
       next.promise as never,
     );
 
-    await user.selectOptions(
-      screen.getByRole("combobox", { name: "Sắp xếp:" }),
-      "price_asc",
-    );
+    await selectSortOption(user, "Giá thấp đến cao");
 
     await waitFor(() =>
       expect(screen.getByTestId("product-grid")).toHaveAttribute(
@@ -220,10 +222,7 @@ describe("a new filter keeps the old results until the new ones arrive (AC-10)",
       new Error("boom"),
     );
 
-    await user.selectOptions(
-      screen.getByRole("combobox", { name: "Sắp xếp:" }),
-      "price_asc",
-    );
+    await selectSortOption(user, "Giá thấp đến cao");
 
     await waitFor(() =>
       expect(productService.getProducts).toHaveBeenCalledTimes(2),
@@ -241,17 +240,11 @@ describe("the facets are not asked again for nothing (AC-11)", () => {
     await screen.findByText("Điện thoại mới 1");
     expect(productService.getProductFacets).toHaveBeenCalledTimes(1);
 
-    await user.selectOptions(
-      screen.getByRole("combobox", { name: "Sắp xếp:" }),
-      "price_asc",
-    );
+    await selectSortOption(user, "Giá thấp đến cao");
     await waitFor(() =>
       expect(productService.getProducts).toHaveBeenCalledTimes(2),
     );
-    await user.selectOptions(
-      screen.getByRole("combobox", { name: "Sắp xếp:" }),
-      "price_desc",
-    );
+    await selectSortOption(user, "Giá cao đến thấp");
     await waitFor(() =>
       expect(productService.getProducts).toHaveBeenCalledTimes(3),
     );

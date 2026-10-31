@@ -4,6 +4,7 @@ export * from "./ProductsEmptyState.tsx";
 export * from "./CategoryFacetList.tsx";
 export * from "./PriceRangeFilter.tsx";
 export * from "./ProductSortSelect.tsx";
+export * from "./ProductFilters.tsx";
 export * from "./ProductFiltersSidebar.tsx";
 export * from "./ProductFiltersDrawer.tsx";
 export * from "./ProductGallery.tsx";

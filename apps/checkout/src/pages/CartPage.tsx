@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useMemo } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { queryKeys } from "@/constants/queryKeys.ts";
@@ -52,21 +52,37 @@ export function CartPage() {
     [select, queryClient],
   );
 
-  const voucher: CartVoucherView = {
-    appliedCode: voucherPreview.code,
-    preview: voucherPreview.preview,
-    isChecking: voucherPreview.isFetching,
-    errorMessage: voucherPreview.errorMessage,
-    vouchers: vouchersQuery.data ?? [],
-    listState: vouchersQuery.isError
-      ? "error"
-      : vouchersQuery.isPending
-        ? "loading"
-        : "ready",
-    onOpenList: () => setListWanted(true),
-    onSelect: handleSelectVoucher,
-    onRemove: clear,
-  };
+  const handleOpenList = useCallback(() => setListWanted(true), []);
+
+  const voucher = useMemo<CartVoucherView>(
+    () => ({
+      appliedCode: voucherPreview.code,
+      preview: voucherPreview.preview,
+      isChecking: voucherPreview.isFetching,
+      errorMessage: voucherPreview.errorMessage,
+      vouchers: vouchersQuery.data ?? [],
+      listState: vouchersQuery.isError
+        ? "error"
+        : vouchersQuery.isPending
+          ? "loading"
+          : "ready",
+      onOpenList: handleOpenList,
+      onSelect: handleSelectVoucher,
+      onRemove: clear,
+    }),
+    [
+      voucherPreview.code,
+      voucherPreview.preview,
+      voucherPreview.isFetching,
+      voucherPreview.errorMessage,
+      vouchersQuery.data,
+      vouchersQuery.isError,
+      vouchersQuery.isPending,
+      handleOpenList,
+      handleSelectVoucher,
+      clear,
+    ],
+  );
 
   const handleUpdateQuantity = useCallback(
     (skuId: string, quantity: number) => {

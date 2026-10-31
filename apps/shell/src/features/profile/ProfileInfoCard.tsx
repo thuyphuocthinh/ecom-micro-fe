@@ -204,28 +204,25 @@ export function ProfileInfoCard() {
 
               {/* Email (Readonly) */}
               <div className="flex flex-col gap-1.5">
-                <label
-                  htmlFor="readonly-email"
-                  className="text-sm font-semibold text-ink"
-                >
-                  Email
-                </label>
-                <div className="flex items-center gap-2">
-                  <input
-                    id="readonly-email"
-                    type="email"
-                    readOnly
-                    value={email}
-                    className="flex-1 min-h-[46px] px-3.5 rounded-control border border-field-border bg-[#f6f7f9] text-[15px] font-normal text-muted cursor-not-allowed select-all"
-                  />
-                  <Tag tone="ok" className="shrink-0">
-                    <Icon name="check" size={14} />
-                    <span>Đã xác minh</span>
-                  </Tag>
+                <div className="flex items-start gap-2">
+                  <div className="flex-1">
+                    <TextField
+                      id="readonly-email"
+                      label="Email"
+                      type="email"
+                      readOnly
+                      disabled
+                      value={email}
+                      hint="Email dùng để đăng nhập nên không đổi ở đây."
+                    />
+                  </div>
+                  <div className="pt-7 shrink-0">
+                    <Tag tone="ok">
+                      <Icon name="check" size={14} />
+                      <span>Đã xác minh</span>
+                    </Tag>
+                  </div>
                 </div>
-                <p className="text-[13px] text-muted">
-                  Email dùng để đăng nhập nên không đổi ở đây.
-                </p>
               </div>
             </div>
 

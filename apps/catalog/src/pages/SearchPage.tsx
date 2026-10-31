@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useCallback } from "react";
 import { useSearchParams } from "react-router";
 import { Button } from "@ecom/ui";
 import { ApiError } from "@ecom/api";
@@ -9,6 +9,7 @@ import { Icon } from "@/components/common/Icon.tsx";
 import {
   ProductGrid,
   ProductSortSelect,
+  ProductFilters,
   ProductFiltersSidebar,
   ProductFiltersDrawer,
 } from "@/features/products/components";
@@ -157,103 +158,121 @@ export function SearchPage() {
   }, [currentMinPrice, currentMaxPrice]);
 
   // Handlers for URL Params updates
-  const handleCategoryChange = (categoryId: string | undefined) => {
-    setSearchParams((prev) => {
-      const next = new URLSearchParams(prev);
-      if (categoryId) next.set("category", categoryId);
-      else next.delete("category");
-      return next;
-    });
-  };
+  const handleCategoryChange = useCallback(
+    (categoryId: string | undefined) => {
+      setSearchParams((prev) => {
+        const next = new URLSearchParams(prev);
+        if (categoryId) next.set("category", categoryId);
+        else next.delete("category");
+        return next;
+      });
+    },
+    [setSearchParams],
+  );
 
-  const handlePriceRangeChange = (range: {
-    minPrice?: number;
-    maxPrice?: number;
-  }) => {
-    setSearchParams((prev) => {
-      const next = new URLSearchParams(prev);
-      if (range.minPrice !== undefined) {
-        next.set("minPrice", String(range.minPrice));
-      } else {
-        next.delete("minPrice");
-      }
-      if (range.maxPrice !== undefined) {
-        next.set("maxPrice", String(range.maxPrice));
-      } else {
-        next.delete("maxPrice");
-      }
-      return next;
-    });
-  };
+  const handlePriceRangeChange = useCallback(
+    (range: { minPrice?: number; maxPrice?: number }) => {
+      setSearchParams((prev) => {
+        const next = new URLSearchParams(prev);
+        if (range.minPrice !== undefined) {
+          next.set("minPrice", String(range.minPrice));
+        } else {
+          next.delete("minPrice");
+        }
+        if (range.maxPrice !== undefined) {
+          next.set("maxPrice", String(range.maxPrice));
+        } else {
+          next.delete("maxPrice");
+        }
+        return next;
+      });
+    },
+    [setSearchParams],
+  );
 
-  const handleInStockChange = (inStock: boolean) => {
-    setSearchParams((prev) => {
-      const next = new URLSearchParams(prev);
-      if (inStock) next.set("inStock", "true");
-      else next.delete("inStock");
-      return next;
-    });
-  };
+  const handleInStockChange = useCallback(
+    (inStock: boolean) => {
+      setSearchParams((prev) => {
+        const next = new URLSearchParams(prev);
+        if (inStock) next.set("inStock", "true");
+        else next.delete("inStock");
+        return next;
+      });
+    },
+    [setSearchParams],
+  );
 
-  const handleOnSaleChange = (onSale: boolean) => {
-    setSearchParams((prev) => {
-      const next = new URLSearchParams(prev);
-      if (onSale) next.set("onSale", "true");
-      else next.delete("onSale");
-      return next;
-    });
-  };
+  const handleOnSaleChange = useCallback(
+    (onSale: boolean) => {
+      setSearchParams((prev) => {
+        const next = new URLSearchParams(prev);
+        if (onSale) next.set("onSale", "true");
+        else next.delete("onSale");
+        return next;
+      });
+    },
+    [setSearchParams],
+  );
 
-  const handleSortChange = (sort: ProductSortOption) => {
-    setSearchParams((prev) => {
-      const next = new URLSearchParams(prev);
-      if (sort === "newest") next.delete("sort");
-      else next.set("sort", sort);
-      return next;
-    });
-  };
+  const handleSortChange = useCallback(
+    (sort: ProductSortOption) => {
+      setSearchParams((prev) => {
+        const next = new URLSearchParams(prev);
+        if (sort === "newest") next.delete("sort");
+        else next.set("sort", sort);
+        return next;
+      });
+    },
+    [setSearchParams],
+  );
 
-  const handleClearAllFilters = () => {
+  const handleClearAllFilters = useCallback(() => {
     setSearchParams(new URLSearchParams());
-  };
+  }, [setSearchParams]);
 
-  const handleRemoveQuery = () => {
+  const handleRemoveQuery = useCallback(() => {
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
       next.delete("q");
       return next;
     });
-  };
+  }, [setSearchParams]);
+
+  const addProductToCart = useCallback(
+    async (product: Product) => {
+      const firstSku = product.skus?.[0];
+      const skuId = firstSku?.id || `sku_${product.id}`;
+      const price = firstSku?.price ?? product.minPrice ?? 0;
+      const available = firstSku?.stock ?? 99;
+
+      try {
+        await addToCartMutation.mutateAsync({
+          skuId,
+          productId: product.id,
+          productName: product.name,
+          thumbnail: product.thumbnail,
+          attributes:
+            (firstSku?.attributes as Record<string, string> | null) ?? null,
+          price,
+          available,
+          quantity: 1,
+        });
+        toast.success(`Đã thêm "${product.name}" vào giỏ hàng`);
+      } catch (error) {
+        // A refusal of the server was already shown, in its own words, by the API client
+        if (error instanceof ApiError) return;
+        toast.error("Không thể thêm vào giỏ hàng, vui lòng thử lại");
+      }
+    },
+    [addToCartMutation],
+  );
 
   // Cross-app Add to cart event
-  const handleAddToCart = (product: Product) =>
-    addingProducts.run(product.id, () => addProductToCart(product));
-
-  const addProductToCart = async (product: Product) => {
-    const firstSku = product.skus?.[0];
-    const skuId = firstSku?.id || `sku_${product.id}`;
-    const price = firstSku?.price ?? product.minPrice ?? 0;
-    const available = firstSku?.stock ?? 99;
-
-    try {
-      await addToCartMutation.mutateAsync({
-        skuId,
-        productId: product.id,
-        productName: product.name,
-        thumbnail: product.thumbnail,
-        attributes:
-          (firstSku?.attributes as Record<string, string> | null) ?? null,
-        price,
-        available,
-        quantity: 1,
-      });
-      toast.success(`Đã thêm "${product.name}" vào giỏ hàng`);
-    } catch (error) {
-      // A refusal of the server was already shown, in its own words, by the API client
-      if (error instanceof ApiError) return;
-      toast.error("Không thể thêm vào giỏ hàng, vui lòng thử lại");
-    }
-  };
+  const handleAddToCart = useCallback(
+    (product: Product) =>
+      addingProducts.run(product.id, () => addProductToCart(product)),
+    [addingProducts, addProductToCart],
+  );
 
   // Category facets total count (sum of all category facet counts)
   const facetsTotalCount = useMemo(
@@ -363,68 +382,78 @@ export function SearchPage() {
           aria-label="Bộ lọc đang dùng"
         >
           {currentQ && (
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="sm"
               onClick={handleRemoveQuery}
-              className="inline-flex items-center gap-1.5 min-h-[36px] px-3.5 rounded-full bg-[#eaf0ff] text-[#2559c9] font-semibold text-[13.5px] cursor-pointer hover:bg-[#d7e2ff] transition-colors border-0"
+              className="inline-flex items-center gap-1.5 min-h-[34px] px-3 rounded-full bg-brand-tint text-brand-dark font-semibold text-[13px] hover:bg-brand-tint/70"
               aria-label={`Bỏ lọc Từ khoá: ${currentQ}`}
             >
               <span>Từ khoá: {currentQ}</span>
               <Icon name="x" size={14} />
-            </button>
+            </Button>
           )}
 
           {currentCategory && (
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="sm"
               onClick={() => handleCategoryChange(undefined)}
-              className="inline-flex items-center gap-1.5 min-h-[36px] px-3.5 rounded-full bg-[#eaf0ff] text-[#2559c9] font-semibold text-[13.5px] cursor-pointer hover:bg-[#d7e2ff] transition-colors border-0"
+              className="inline-flex items-center gap-1.5 min-h-[34px] px-3 rounded-full bg-brand-tint text-brand-dark font-semibold text-[13px] hover:bg-brand-tint/70"
               aria-label={`Bỏ lọc ${activeCategoryName || "Danh mục"}`}
             >
               <span>{activeCategoryName || "Danh mục"}</span>
               <Icon name="x" size={14} />
-            </button>
+            </Button>
           )}
 
           {priceChipLabel && (
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="sm"
               onClick={() =>
                 handlePriceRangeChange({
                   minPrice: undefined,
                   maxPrice: undefined,
                 })
               }
-              className="inline-flex items-center gap-1.5 min-h-[36px] px-3.5 rounded-full bg-[#eaf0ff] text-[#2559c9] font-semibold text-[13.5px] cursor-pointer hover:bg-[#d7e2ff] transition-colors border-0"
+              className="inline-flex items-center gap-1.5 min-h-[34px] px-3 rounded-full bg-brand-tint text-brand-dark font-semibold text-[13px] hover:bg-brand-tint/70"
               aria-label={`Bỏ lọc ${priceChipLabel}`}
             >
               <span>{priceChipLabel}</span>
               <Icon name="x" size={14} />
-            </button>
+            </Button>
           )}
 
           {currentOnSale && (
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="sm"
               onClick={() => handleOnSaleChange(false)}
-              className="inline-flex items-center gap-1.5 min-h-[36px] px-3.5 rounded-full bg-[#eaf0ff] text-[#2559c9] font-semibold text-[13.5px] cursor-pointer hover:bg-[#d7e2ff] transition-colors border-0"
+              className="inline-flex items-center gap-1.5 min-h-[34px] px-3 rounded-full bg-brand-tint text-brand-dark font-semibold text-[13px] hover:bg-brand-tint/70"
               aria-label="Bỏ lọc Đang giảm giá"
             >
               <span>Đang giảm giá</span>
               <Icon name="x" size={14} />
-            </button>
+            </Button>
           )}
 
           {currentInStock && (
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="sm"
               onClick={() => handleInStockChange(false)}
-              className="inline-flex items-center gap-1.5 min-h-[36px] px-3.5 rounded-full bg-[#eaf0ff] text-[#2559c9] font-semibold text-[13.5px] cursor-pointer hover:bg-[#d7e2ff] transition-colors border-0"
+              className="inline-flex items-center gap-1.5 min-h-[34px] px-3 rounded-full bg-brand-tint text-brand-dark font-semibold text-[13px] hover:bg-brand-tint/70"
               aria-label="Bỏ lọc Chỉ sản phẩm còn hàng"
             >
               <span>Còn hàng</span>
               <Icon name="x" size={14} />
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -433,7 +462,7 @@ export function SearchPage() {
       <div className="flex gap-10 items-start">
         {/* Desktop Sidebar: Sticky, unboxed modern layout */}
         <div className="hidden lg:block sticky top-6 shrink-0">
-          <ProductFiltersSidebar
+          <ProductFilters
             facets={facets}
             filters={filters}
             totalProductsCount={facetsTotalCount}
@@ -442,7 +471,14 @@ export function SearchPage() {
             onInStockChange={handleInStockChange}
             onOnSaleChange={handleOnSaleChange}
             onClearAll={handleClearAllFilters}
-          />
+          >
+            <ProductFilters.Categories />
+            <div className="h-px bg-line/60" />
+            <ProductFilters.PriceRange />
+            <div className="h-px bg-line/60" />
+            <ProductFilters.Status />
+            <ProductFilters.Reset />
+          </ProductFilters>
         </div>
 
         {/* Products Content Area */}
@@ -476,9 +512,7 @@ export function SearchPage() {
       </div>
 
       {/* Mobile Drawer (Polished modal slide-in) */}
-      <ProductFiltersDrawer
-        isOpen={isDrawerOpen}
-        onClose={() => setIsDrawerOpen(false)}
+      <ProductFilters
         facets={facets}
         filters={filters}
         totalProductsCount={facetsTotalCount}
@@ -487,7 +521,19 @@ export function SearchPage() {
         onInStockChange={handleInStockChange}
         onOnSaleChange={handleOnSaleChange}
         onClearAll={handleClearAllFilters}
-      />
+      >
+        <ProductFilters.Drawer
+          isOpen={isDrawerOpen}
+          onClose={() => setIsDrawerOpen(false)}
+        >
+          <ProductFilters.Categories />
+          <div className="h-px bg-line/60" />
+          <ProductFilters.PriceRange />
+          <div className="h-px bg-line/60" />
+          <ProductFilters.Status />
+          <ProductFilters.Reset />
+        </ProductFilters.Drawer>
+      </ProductFilters>
     </div>
   );
 }

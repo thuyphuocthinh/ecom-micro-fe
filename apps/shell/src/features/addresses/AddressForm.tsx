@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Card, Button, TextField, Dropdown } from "@ecom/ui";
+import { Card, Button, TextField, Dropdown, Checkbox } from "@ecom/ui";
 import { addressFormSchema, type AddressFormData } from "./schemas.ts";
 import {
   useProvincesQuery,
@@ -212,22 +212,20 @@ export function AddressForm({
           </div>
 
           {/* Đặt làm mặc định */}
-          <label className="flex items-center gap-2.5 text-sm font-medium text-ink cursor-pointer select-none">
-            <input
-              type="checkbox"
-              className="size-4.5 rounded text-brand focus:ring-brand accent-brand cursor-pointer disabled:cursor-not-allowed"
-              disabled={initialData?.isDefault || isSaving}
-              {...register("isDefault")}
-            />
-            <span>
-              Đặt làm địa chỉ mặc định
-              {initialData?.isDefault && (
-                <span className="text-muted text-xs ml-1 font-normal">
-                  (Đây là địa chỉ mặc định)
-                </span>
-              )}
-            </span>
-          </label>
+          <Checkbox
+            label={
+              <span>
+                Đặt làm địa chỉ mặc định
+                {initialData?.isDefault && (
+                  <span className="text-muted text-xs ml-1 font-normal">
+                    (Đây là địa chỉ mặc định)
+                  </span>
+                )}
+              </span>
+            }
+            disabled={initialData?.isDefault || isSaving}
+            {...register("isDefault")}
+          />
 
           {/* Form Actions */}
           <div className="flex items-center gap-3 pt-2 flex-wrap">

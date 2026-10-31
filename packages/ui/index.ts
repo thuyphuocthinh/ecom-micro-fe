@@ -19,3 +19,6 @@ export * from "./src/Tooltip";
 export * from "./src/Icon";
 export * from "./src/ErrorBoundary";
 export * from "./src/ImageViewer";
+export * from "./src/Checkbox";
+export * from "./src/Radio";
+export * from "./src/RadioGroup";

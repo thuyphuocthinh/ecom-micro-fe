@@ -1,3 +1,4 @@
+import { Dropdown } from "@ecom/ui";
 import type { ProductSortOption } from "@/types";
 
 export interface ProductSortSelectProps {
@@ -6,31 +7,30 @@ export interface ProductSortSelectProps {
   hasSearchQuery?: boolean;
 }
 
+const BASE_SORT_OPTIONS = [
+  { value: "newest", label: "Mới nhất" },
+  { value: "price_asc", label: "Giá thấp đến cao" },
+  { value: "price_desc", label: "Giá cao đến thấp" },
+];
+
 export function ProductSortSelect({
   value = "newest",
   onChange,
   hasSearchQuery = false,
 }: ProductSortSelectProps) {
+  const options = hasSearchQuery
+    ? [...BASE_SORT_OPTIONS, { value: "relevance", label: "Liên quan nhất" }]
+    : BASE_SORT_OPTIONS;
+
   return (
-    <div className="flex items-center gap-2">
-      <label
-        htmlFor="product-sort"
-        className="text-sm font-semibold text-ink shrink-0"
-      >
-        Sắp xếp<span className="sr-only">:</span>
-      </label>
-      <select
+    <div className="w-[180px]">
+      <Dropdown
         id="product-sort"
-        aria-label="Sắp xếp:"
+        label={<span className="sr-only">Sắp xếp:</span>}
         value={value}
-        onChange={(e) => onChange(e.target.value as ProductSortOption)}
-        className="min-h-[42px] px-3 py-1.5 rounded-[10px] border border-line bg-white text-[14.5px] font-medium text-ink focus:border-brand focus:outline-none cursor-pointer transition-colors"
-      >
-        <option value="newest">Mới nhất</option>
-        <option value="price_asc">Giá thấp đến cao</option>
-        <option value="price_desc">Giá cao đến thấp</option>
-        {hasSearchQuery && <option value="relevance">Liên quan nhất</option>}
-      </select>
+        onChange={(val) => onChange(val as ProductSortOption)}
+        options={options}
+      />
     </div>
   );
 }

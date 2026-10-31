@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate, Link } from "react-router";
 import { toast } from "sonner";
 import { ApiError, createIdempotencyKey } from "@ecom/api";
@@ -22,6 +22,7 @@ import {
   PaymentMethodSelector,
   CheckoutSummaryAside,
   type NewAddressFormData,
+  type NewAddressFormHandle,
 } from "@/features/checkout/components";
 import { isNewAddressFormComplete } from "@/features/checkout/utils";
 import type { PaymentMethod } from "@/types";
@@ -43,7 +44,12 @@ export function CheckoutPage() {
   // Set once the order is placed. The cart is empty from then on, and the next page may take a moment
   // to load: this keeps the screen from saying "your cart is empty" in between.
   const [placedMethod, setPlacedMethod] = useState<PaymentMethod | null>(null);
-  const [newAddressData, setNewAddressData] = useState<NewAddressFormData>({
+
+  // Colocated New Address State to eliminate re-rendering the whole page on every keystroke
+  const [selectedProvinceCode, setSelectedProvinceCode] = useState("");
+  const [isNewAddressValid, setIsNewAddressValid] = useState(false);
+  const newAddressFormRef = useRef<NewAddressFormHandle>(null);
+  const newAddressDataRef = useRef<NewAddressFormData>({
     recipientName: "",
     phone: "",
     provinceCode: "",
@@ -52,9 +58,8 @@ export function CheckoutPage() {
   });
 
   // Wards query for selected province
-  const { data: wards = [], isLoading: isLoadingWards } = useWardsQuery(
-    newAddressData.provinceCode,
-  );
+  const { data: wards = [], isLoading: isLoadingWards } =
+    useWardsQuery(selectedProvinceCode);
 
   // Mutations
   const createAddressMutation = useCreateAddressMutation();
@@ -90,12 +95,23 @@ export function CheckoutPage() {
     }
   }, [addresses]);
 
-  const handleUpdateNewAddress = (patch: Partial<NewAddressFormData>) => {
-    setNewAddressData((prev) => ({ ...prev, ...patch }));
-  };
+  const handleUpdateNewAddress = useCallback(
+    (patch: Partial<NewAddressFormData>) => {
+      newAddressDataRef.current = { ...newAddressDataRef.current, ...patch };
+      if (
+        patch.provinceCode !== undefined &&
+        patch.provinceCode !== selectedProvinceCode
+      ) {
+        setSelectedProvinceCode(patch.provinceCode);
+      }
+      const complete = isNewAddressFormComplete(newAddressDataRef.current);
+      setIsNewAddressValid((prev) => (prev !== complete ? complete : prev));
+    },
+    [selectedProvinceCode],
+  );
 
   const isNewAddressIncomplete =
-    selectedAddressId === "new" && !isNewAddressFormComplete(newAddressData);
+    selectedAddressId === "new" && !isNewAddressValid;
 
   const handlePlaceOrder = async () => {
     if (isCartEmpty) {
@@ -109,16 +125,24 @@ export function CheckoutPage() {
 
       // If user selected to input a new address, create it first
       if (selectedAddressId === "new") {
-        if (isNewAddressIncomplete) {
+        const validated =
+          await newAddressFormRef.current?.validateAndGetValues();
+        const addressData =
+          validated ??
+          (isNewAddressFormComplete(newAddressDataRef.current)
+            ? newAddressDataRef.current
+            : null);
+
+        if (!addressData) {
           toast.error("Vui lòng điền đầy đủ thông tin địa chỉ giao hàng.");
           return;
         }
 
         const created = await createAddressMutation.mutateAsync({
-          recipientName: newAddressData.recipientName.trim(),
-          phone: newAddressData.phone.trim(),
-          wardCode: newAddressData.wardCode,
-          street: newAddressData.street.trim(),
+          recipientName: addressData.recipientName.trim(),
+          phone: addressData.phone.trim(),
+          wardCode: addressData.wardCode,
+          street: addressData.street.trim(),
           label: "Địa chỉ mới",
         });
         finalAddressId = created.id;
@@ -128,7 +152,8 @@ export function CheckoutPage() {
       const voucherCode = !isGuest && chosenVoucher ? chosenVoucher : undefined;
       const signature = JSON.stringify({
         address: selectedAddressId,
-        newAddress: selectedAddressId === "new" ? newAddressData : null,
+        newAddress:
+          selectedAddressId === "new" ? newAddressDataRef.current : null,
         paymentMethod,
         voucherCode: voucherCode ?? null,
         cart: cart.items.map((item) => `${item.skuId}:${item.quantity}`),
@@ -243,8 +268,10 @@ export function CheckoutPage() {
               addresses={addresses}
               selectedAddressId={selectedAddressId}
               onSelectAddress={setSelectedAddressId}
-              newAddressData={newAddressData}
+              newAddressFormRef={newAddressFormRef}
               onChangeNewAddress={handleUpdateNewAddress}
+              onProvinceChange={setSelectedProvinceCode}
+              onNewAddressValidityChange={setIsNewAddressValid}
               provinces={provinces}
               wards={wards}
               isLoadingWards={isLoadingWards}

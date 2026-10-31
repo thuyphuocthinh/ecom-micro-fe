@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { Link } from "react-router";
 import { Tag, Image, Button, Icon } from "@ecom/ui";
 import type { CartLineItem } from "@/types";
@@ -15,7 +16,7 @@ export interface CartItemRowProps {
   disabled?: boolean;
 }
 
-export function CartItemRow({
+export const CartItemRow = memo(function CartItemRow({
   item,
   onUpdateQuantity,
   onRemove,
@@ -155,4 +156,4 @@ export function CartItemRow({
       </div>
     </li>
   );
-}
+});

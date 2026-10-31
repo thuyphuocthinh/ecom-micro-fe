@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { Button, Icon } from "@ecom/ui";
 import type { CategoryFacet } from "@/types";
 
 export interface CategoryFacetListProps {
@@ -32,29 +33,29 @@ export function CategoryFacetList({
 
       <div className="flex flex-col">
         {/* All Categories Option */}
-        <button
+        <Button
           type="button"
+          variant="ghost"
           onClick={() => onSelectCategory(undefined)}
-          className="flex items-center gap-3 min-h-[44px] cursor-pointer text-[15px] group text-left w-full transition-colors"
+          className="flex items-center gap-3 min-h-[44px] px-0 w-full justify-start text-[15px] hover:text-brand transition-colors text-left font-normal hover:bg-transparent"
         >
           <span
             className={`size-5 rounded flex items-center justify-center border transition-colors ${
               isAllSelected
                 ? "bg-brand border-brand text-white"
-                : "border-line group-hover:border-brand/60 bg-white"
+                : "border-line bg-white"
             }`}
           >
             {isAllSelected && (
-              <svg
-                className="size-3.5 stroke-white fill-none stroke-[2.5]"
-                viewBox="0 0 24 24"
-              >
-                <path d="M20 6L9 17l-5-5" />
-              </svg>
+              <Icon
+                name="check"
+                size={14}
+                className="stroke-[2.5] text-white"
+              />
             )}
           </span>
           <span
-            className={`flex-1 text-ink group-hover:text-brand transition-colors ${
+            className={`flex-1 text-ink transition-colors ${
               isAllSelected ? "font-semibold text-brand" : ""
             }`}
           >
@@ -65,39 +66,39 @@ export function CategoryFacetList({
               {allCategoriesCount}
             </span>
           )}
-        </button>
+        </Button>
 
         {/* Category Items */}
         {facets.map((facet) => {
           const isSelected = selectedCategoryId === facet.categoryId;
 
           return (
-            <button
+            <Button
               key={facet.categoryId}
               type="button"
+              variant="ghost"
               onClick={() =>
                 onSelectCategory(isSelected ? undefined : facet.categoryId)
               }
-              className="flex items-center gap-3 min-h-[44px] cursor-pointer text-[15px] group text-left w-full transition-colors"
+              className="flex items-center gap-3 min-h-[44px] px-0 w-full justify-start text-[15px] hover:text-brand transition-colors text-left font-normal hover:bg-transparent"
             >
               <span
                 className={`size-5 rounded flex items-center justify-center border transition-colors ${
                   isSelected
                     ? "bg-brand border-brand text-white"
-                    : "border-line group-hover:border-brand/60 bg-white"
+                    : "border-line bg-white"
                 }`}
               >
                 {isSelected && (
-                  <svg
-                    className="size-3.5 stroke-white fill-none stroke-[2.5]"
-                    viewBox="0 0 24 24"
-                  >
-                    <path d="M20 6L9 17l-5-5" />
-                  </svg>
+                  <Icon
+                    name="check"
+                    size={14}
+                    className="stroke-[2.5] text-white"
+                  />
                 )}
               </span>
               <span
-                className={`flex-1 text-ink group-hover:text-brand transition-colors truncate pr-2 ${
+                className={`flex-1 text-ink transition-colors truncate pr-2 ${
                   isSelected ? "font-semibold text-brand" : ""
                 }`}
               >
@@ -106,7 +107,7 @@ export function CategoryFacetList({
               <span className="tnum text-[#5b6472] text-[13.5px] shrink-0">
                 {facet.count}
               </span>
-            </button>
+            </Button>
           );
         })}
       </div>

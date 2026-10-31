@@ -264,8 +264,9 @@ describe("SearchPage Integration (AC-1 to AC-9)", () => {
       expect(screen.getByText("iPhone 15 Pro Max")).toBeInTheDocument();
     });
 
-    const sortSelect = screen.getByRole("combobox", { name: "Sắp xếp:" });
-    await user.selectOptions(sortSelect, "price_asc");
+    const sortTrigger = screen.getByLabelText("Sắp xếp:");
+    await user.click(sortTrigger);
+    await user.click(screen.getByRole("option", { name: "Giá thấp đến cao" }));
 
     expect(screen.getByTestId("location-search")).toHaveTextContent(
       "sort=price_asc",

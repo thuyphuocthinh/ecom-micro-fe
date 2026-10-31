@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Button, TextField } from "@ecom/ui";
+import { Button, TextField, Radio } from "@ecom/ui";
 import {
   priceRangeFilterSchema,
   type PriceRangeFormInput,
@@ -94,43 +94,35 @@ export function PriceRangeFilter({
           Khoảng giá
         </legend>
         {hasFilter && (
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="sm"
             onClick={handleClear}
-            className="text-xs font-semibold text-brand hover:underline cursor-pointer"
+            className="p-0 min-h-0 text-xs font-semibold text-brand hover:underline hover:bg-transparent"
           >
             Xóa
-          </button>
+          </Button>
         )}
       </div>
 
       {/* Preset Radio Options */}
-      <div className="flex flex-col">
+      <div className="flex flex-col gap-1">
         {PRESETS.map((preset) => {
           const isChecked =
             activePreset === preset.id ||
             (!activePreset && preset.id === "all" && !hasFilter);
 
           return (
-            <label
-              key={preset.id}
-              className="flex items-center gap-3 min-h-[40px] cursor-pointer text-[15px] hover:text-brand group"
-            >
-              <input
-                type="radio"
+            <div key={preset.id} className="min-h-[38px] flex items-center">
+              <Radio
                 name="price_preset"
+                value={preset.id}
                 checked={isChecked}
                 onChange={() => handleSelectPreset(preset.id)}
-                className="size-4.5 text-brand focus:ring-brand border-line cursor-pointer accent-brand"
+                label={preset.label}
               />
-              <span
-                className={`tnum text-ink group-hover:text-brand transition-colors ${
-                  isChecked ? "font-semibold text-brand" : ""
-                }`}
-              >
-                {preset.label}
-              </span>
-            </label>
+            </div>
           );
         })}
       </div>

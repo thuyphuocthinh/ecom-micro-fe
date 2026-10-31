@@ -1,7 +1,7 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Link, useSearchParams } from "react-router";
-import { Button, TextField, PasswordField } from "@ecom/ui";
+import { Button, TextField, PasswordField, Checkbox } from "@ecom/ui";
 import { useRegisterMutation } from "@/features/auth/hooks/useRegisterMutation.ts";
 import { registerFormSchema, type RegisterFormData } from "./schemas.ts";
 import { GoogleAuthButton } from "./GoogleAuthButton.tsx";
@@ -118,13 +118,8 @@ export function RegisterForm({
           {...register("password")}
         />
 
-        <div className="flex flex-col gap-1.5 pt-1">
-          <label className="flex items-start gap-2.5 cursor-pointer select-none text-[14.5px] text-ink leading-relaxed">
-            <input
-              type="checkbox"
-              className="mt-1 size-4.5 rounded text-brand focus:ring-brand focus:ring-offset-2 border-line cursor-pointer"
-              {...register("termsAccepted")}
-            />
+        <Checkbox
+          label={
             <span>
               Tôi đồng ý với{" "}
               <Link
@@ -146,13 +141,10 @@ export function RegisterForm({
               </Link>
               .
             </span>
-          </label>
-          {errors.termsAccepted?.message && (
-            <p role="alert" className="text-xs text-err font-medium pl-7">
-              {errors.termsAccepted.message}
-            </p>
-          )}
-        </div>
+          }
+          error={errors.termsAccepted?.message}
+          {...register("termsAccepted")}
+        />
 
         <Button
           type="submit"
