@@ -19,6 +19,7 @@ import {
   type CartVoucherView,
 } from "@/features/cart/components";
 import { formatCartHeaderCount } from "@/features/cart/utils/cart-format.ts";
+import { resolveVoucherListState } from "@/features/cart/utils/voucher-state.ts";
 
 export function CartPage() {
   const { data: cart, isLoading, isGuest } = useCartQuery();
@@ -61,11 +62,11 @@ export function CartPage() {
       isChecking: voucherPreview.isFetching,
       errorMessage: voucherPreview.errorMessage,
       vouchers: vouchersQuery.data ?? [],
-      listState: vouchersQuery.isError
-        ? "error"
-        : vouchersQuery.isPending
-          ? "loading"
-          : "ready",
+      listState: resolveVoucherListState(
+        listWanted,
+        vouchersQuery.isError,
+        vouchersQuery.isFetching,
+      ),
       onOpenList: handleOpenList,
       onSelect: handleSelectVoucher,
       onRemove: clear,
@@ -77,7 +78,8 @@ export function CartPage() {
       voucherPreview.errorMessage,
       vouchersQuery.data,
       vouchersQuery.isError,
-      vouchersQuery.isPending,
+      vouchersQuery.isFetching,
+      listWanted,
       handleOpenList,
       handleSelectVoucher,
       clear,

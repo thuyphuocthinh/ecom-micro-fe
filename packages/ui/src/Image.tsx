@@ -18,6 +18,8 @@ export interface ImageProps extends Omit<ComponentProps<"img">, "src"> {
   fallback?: ReactNode;
   /** Cho phép chèn link rel="preload" vào document head để tải trước */
   preload?: boolean;
+  /** Đặt ưu tiên tải cao nhất cho phần tử LCP chính trên trang */
+  priority?: boolean;
   /** Bật animation shimmer skeleton trong khi ảnh đang tải (mặc định true) */
   shimmer?: boolean;
 }
@@ -36,6 +38,7 @@ export function Image({
   fallbackSrc,
   fallback,
   preload = false,
+  priority = false,
   shimmer = true,
   className,
   onLoad,
@@ -117,10 +120,9 @@ export function Image({
 
   return (
     <img
-      // Lazy by default: a picture outside the screen is not fetched until the customer scrolls near it.
-      // A page that must show it at once (the main photo of a product) passes loading="eager".
-      loading="lazy"
-      decoding="async"
+      loading={props.loading ?? (priority ? "eager" : "lazy")}
+      decoding={props.decoding ?? (priority ? "sync" : "async")}
+      fetchPriority={props.fetchPriority ?? (priority ? "high" : "auto")}
       src={currentSrc}
       srcSet={srcSet}
       sizes={sizes}

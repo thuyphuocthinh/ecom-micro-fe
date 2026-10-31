@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 
 /**
  * Keeps an action from running twice for the same thing at the same time (a product being added to
@@ -24,5 +24,5 @@ export function useBusyKeys() {
 
   const isBusy = useCallback((key: string) => busy.has(key), [busy]);
 
-  return { run, isBusy };
+  return useMemo(() => ({ run, isBusy }), [run, isBusy]);
 }

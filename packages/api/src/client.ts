@@ -13,6 +13,7 @@ import type {
   HttpMethod,
   PageMeta,
   ResponseData,
+  UnwrapApiData,
 } from "./types";
 
 export interface ApiClientConfig {
@@ -378,7 +379,7 @@ export function createApiClient(config: ApiClientConfig = {}) {
     return <P extends ApiPath<M>>(
       path: P,
       ...args: CallArgs<P, M>
-    ): Promise<ApiResult<ResponseData<P, M>>> =>
+    ): Promise<ApiResult<UnwrapApiData<ResponseData<P, M>>>> =>
       request(method, path, (args[0] ?? {}) as UntypedOptions);
   }
 

@@ -10,8 +10,6 @@ import {
   ProductGrid,
   ProductSortSelect,
   ProductFilters,
-  ProductFiltersSidebar,
-  ProductFiltersDrawer,
 } from "@/features/products/components";
 import {
   useProductsQuery,

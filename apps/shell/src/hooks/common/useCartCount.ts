@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { storefrontEvents } from "@ecom/api";
 import { getGuestCartCount } from "@/utils/cart.ts";
 import { queryKeys } from "@/constants/queryKeys.ts";
 import { cartService } from "@/services/cart.service.ts";
@@ -23,15 +24,13 @@ export function useCartCount(enabled = true) {
   });
 
   useEffect(() => {
-    const handleCartChanged = () => {
+    return storefrontEvents.cart.onChanged(() => {
       if (enabled) {
         void queryClient.invalidateQueries({ queryKey: queryKeys.cart.all });
       } else {
         setGuestCount(getGuestCartCount());
       }
-    };
-    window.addEventListener("cart:changed", handleCartChanged);
-    return () => window.removeEventListener("cart:changed", handleCartChanged);
+    });
   }, [enabled, queryClient]);
 
   const cartCount = enabled ? (query.data?.lineCount ?? 0) : guestCount;

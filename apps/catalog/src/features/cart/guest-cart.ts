@@ -1,3 +1,5 @@
+import { storefrontEvents } from "@ecom/api";
+
 export const GUEST_CART_STORAGE_KEY = "ecom_guest_cart";
 
 export interface GuestCartItem {
@@ -29,7 +31,7 @@ export function saveGuestCartItems(items: GuestCartItem[]): void {
   if (typeof window === "undefined") return;
   try {
     localStorage.setItem(GUEST_CART_STORAGE_KEY, JSON.stringify(items));
-    window.dispatchEvent(new CustomEvent("cart:changed"));
+    storefrontEvents.cart.emitChanged();
   } catch {
     // LocalStorage quota or disabled
   }

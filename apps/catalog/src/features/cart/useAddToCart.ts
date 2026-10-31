@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import { session } from "@ecom/api";
+import { session, storefrontEvents } from "@ecom/api";
 import { cartService } from "@/services/cart.service.ts";
 import { addGuestCartItem, type GuestCartItem } from "./guest-cart.ts";
 
@@ -24,9 +24,7 @@ export function useAddToCart() {
 
       if (isLoggedIn) {
         await cartService.addItem(input.skuId, quantity);
-        if (typeof window !== "undefined") {
-          window.dispatchEvent(new CustomEvent("cart:changed"));
-        }
+        storefrontEvents.cart.emitChanged();
       } else {
         const guestItem: GuestCartItem = {
           skuId: input.skuId,
@@ -42,17 +40,12 @@ export function useAddToCart() {
         addGuestCartItem(guestItem);
       }
 
-      if (typeof window !== "undefined") {
-        window.dispatchEvent(
-          new CustomEvent("cart:add", {
-            detail: {
-              productId: input.productId,
-              skuId: input.skuId,
-              quantity,
-            },
-          }),
-        );
-      }
+      // Phát sự kiện chi tiết item đã thêm
+      storefrontEvents.cart.emitAdd({
+        productId: input.productId,
+        skuId: input.skuId,
+        quantity,
+      });
 
       return { skuId: input.skuId, quantity };
     },

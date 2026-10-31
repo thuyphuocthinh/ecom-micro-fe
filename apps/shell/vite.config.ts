@@ -51,6 +51,7 @@ export default defineConfig(({ mode }) => {
           "@tanstack/react-query": { singleton: true },
           // One login for every app: the same copy of the API client holds the token
           "@ecom/api": { singleton: true, requiredVersion: false },
+          "@ecom/ui": { singleton: true, requiredVersion: false },
         },
       }),
     ],

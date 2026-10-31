@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
-import { ApiError, session } from "@ecom/api";
+import { ApiError, session, storefrontEvents } from "@ecom/api";
 import { cartService } from "@/services/cart.service.ts";
 import { GUEST_CART_STORAGE_KEY } from "@/utils/cart.ts";
 import type { HomeProduct } from "@/features/home/types/home.ts";
@@ -75,7 +75,7 @@ export function useHomeAddToCart() {
         } else {
           addToGuestCart(product);
         }
-        window.dispatchEvent(new CustomEvent("cart:changed"));
+        storefrontEvents.cart.emitChanged();
 
         toast.success(`Đã thêm ${product.name} vào giỏ hàng`, {
           action: {

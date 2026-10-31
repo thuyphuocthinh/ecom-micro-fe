@@ -1,35 +1,19 @@
+import { queryKeys as sharedKeys } from "@ecom/api";
 import type { ProductFilterParams } from "@/types";
 
 /**
  * Centralized Query Key Factory for Catalog.
- * Follows the query key factory pattern for consistent caching,
- * type-safety, and predictable invalidation across apps.
+ * Kế thừa và đồng bộ với queryKeys của @ecom/api.
  */
 export const queryKeys = {
+  ...sharedKeys,
   products: {
-    all: ["products"] as const,
+    ...sharedKeys.products,
     list: (filters: ProductFilterParams = {}) =>
-      [...queryKeys.products.all, "list", filters] as const,
-    detail: (id: string | undefined) =>
-      [...queryKeys.products.all, "detail", id] as const,
+      sharedKeys.products.list(filters),
     facets: (filters: ProductFilterParams = {}) =>
-      [...queryKeys.products.all, "facets", filters] as const,
-    related: (
-      categoryId: string | undefined,
-      currentProductId: string | undefined,
-    ) =>
-      [
-        ...queryKeys.products.all,
-        "related",
-        categoryId,
-        currentProductId,
-      ] as const,
+      sharedKeys.products.facets(filters),
+    related: sharedKeys.products.related,
   },
-  categories: {
-    all: ["categories"] as const,
-    list: (parentId?: string) =>
-      [...queryKeys.categories.all, "list", parentId] as const,
-    detail: (id: string | undefined) =>
-      [...queryKeys.categories.all, "detail", id] as const,
-  },
+  categories: sharedKeys.categories,
 } as const;

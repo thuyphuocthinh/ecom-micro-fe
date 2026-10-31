@@ -28,15 +28,11 @@ export const catalogService = {
     const res = await api.get("/catalog/products", {
       query: { limit, sort: "newest" },
     });
-    const items = res?.data;
-    if (Array.isArray(items)) return items as unknown as ApiProduct[];
-    return [];
+    return (res.data ?? []) as ApiProduct[];
   },
 
   async getCategories(): Promise<ApiCategory[]> {
     const res = await api.get("/catalog/categories");
-    const items = res?.data;
-    if (Array.isArray(items)) return items as unknown as ApiCategory[];
-    return [];
+    return (res.data ?? []) as ApiCategory[];
   },
 };

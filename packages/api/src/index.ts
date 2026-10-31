@@ -25,6 +25,31 @@ export type {
   RequestOptions,
   ApiPath,
   ResponseData,
+  UnwrapApiData,
 } from "./types";
 export type { paths, components } from "./generated/schema";
 export { readEventStream, type ServerSentEvent } from "./event-stream";
+export { queryKeys } from "./query-keys";
+export {
+  storefrontEvents,
+  type CartAddPayload,
+  type StorefrontEventMap,
+} from "./events";
+
+// Re-export standard DTO types from schema.d.ts
+import type { components } from "./generated/schema";
+
+export type ProductDto = components["schemas"]["ProductResponseDto"];
+export type SkuDto = components["schemas"]["SkuResponseDto"];
+export type CategoryDto = components["schemas"]["CategoryResponseDto"];
+export type CategoryFacetDto =
+  components["schemas"]["CategoryProductCountResponseDto"];
+export type UserProfileDto = components["schemas"]["UserResponseDto"];
+export type OrderSummaryDto = components["schemas"]["OrderSummaryResponseDto"];
+export type OrderDetailDto = components["schemas"]["OrderResponseDto"];
+export type CartResponseDto = components["schemas"]["CartResponseDto"];
+export type AddressDto = components["schemas"]["AddressResponseDto"];
+export type ProvinceDto = components["schemas"]["ProvinceDto"];
+export type WardDto = components["schemas"]["WardDto"];
+export type VoucherListItemDto =
+  components["schemas"]["VoucherListItemResponseDto"];

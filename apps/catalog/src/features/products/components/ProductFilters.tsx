@@ -1,33 +1,14 @@
-import { createContext, useContext, useEffect, type ReactNode } from "react";
+import { useEffect, useMemo, type ReactNode } from "react";
 import { Button, Checkbox, Icon } from "@ecom/ui";
 import { CategoryFacetList } from "./CategoryFacetList.tsx";
 import { PriceRangeFilter } from "./PriceRangeFilter.tsx";
-import type { CategoryFacet, ProductFilterParams } from "@/types";
+import {
+  ProductFiltersContext,
+  useProductFilters,
+  type ProductFiltersContextValue,
+} from "./ProductFiltersContext.tsx";
 
-export interface ProductFiltersContextValue {
-  facets: CategoryFacet[];
-  filters: ProductFilterParams;
-  totalProductsCount?: number;
-  onCategoryChange: (categoryId: string | undefined) => void;
-  onPriceRangeChange: (range: { minPrice?: number; maxPrice?: number }) => void;
-  onInStockChange: (inStock: boolean) => void;
-  onOnSaleChange: (onSale: boolean) => void;
-  onClearAll: () => void;
-}
-
-const ProductFiltersContext = createContext<ProductFiltersContextValue | null>(
-  null,
-);
-
-export function useProductFilters() {
-  const ctx = useContext(ProductFiltersContext);
-  if (!ctx) {
-    throw new Error(
-      "<ProductFilters.*> compound parts must be used within <ProductFilters>",
-    );
-  }
-  return ctx;
-}
+export type { ProductFiltersContextValue };
 
 export interface ProductFiltersProps extends ProductFiltersContextValue {
   className?: string;
@@ -39,8 +20,31 @@ export function ProductFilters({
   className = "",
   ...values
 }: ProductFiltersProps) {
+  const contextValue = useMemo(
+    () => ({
+      facets: values.facets,
+      filters: values.filters,
+      totalProductsCount: values.totalProductsCount,
+      onCategoryChange: values.onCategoryChange,
+      onPriceRangeChange: values.onPriceRangeChange,
+      onInStockChange: values.onInStockChange,
+      onOnSaleChange: values.onOnSaleChange,
+      onClearAll: values.onClearAll,
+    }),
+    [
+      values.facets,
+      values.filters,
+      values.totalProductsCount,
+      values.onCategoryChange,
+      values.onPriceRangeChange,
+      values.onInStockChange,
+      values.onOnSaleChange,
+      values.onClearAll,
+    ],
+  );
+
   return (
-    <ProductFiltersContext.Provider value={values}>
+    <ProductFiltersContext.Provider value={contextValue}>
       <aside
         aria-label="Bộ lọc"
         className={`w-full lg:w-[260px] shrink-0 flex flex-col gap-6 ${className}`}
@@ -142,15 +146,19 @@ function ProductFiltersDrawer({
   children: ReactNode;
 }) {
   useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
-    }
+    if (!isOpen) return;
+
+    document.body.style.overflow = "hidden";
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+
     return () => {
       document.body.style.overflow = "";
+      window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [isOpen]);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 

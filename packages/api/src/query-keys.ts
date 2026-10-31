@@ -1,0 +1,62 @@
+/**
+ * Centralized Query Key Factory for all Storefront Applications.
+ * Đảm bảo tính toàn vẹn của cache và chia sẻ invalidation xuyên suốt Micro-Frontends.
+ */
+export const queryKeys = {
+  products: {
+    all: ["products"] as const,
+    list: (filters: Record<string, unknown> | object = {}) =>
+      [...queryKeys.products.all, "list", filters] as const,
+    detail: (id: string | undefined) =>
+      [...queryKeys.products.all, "detail", id] as const,
+    facets: (filters: Record<string, unknown> | object = {}) =>
+      [...queryKeys.products.all, "facets", filters] as const,
+    bestsellers: (limit = 8) =>
+      [...queryKeys.products.all, "bestsellers", limit] as const,
+    related: (categoryId?: string, currentProductId?: string) =>
+      [
+        ...queryKeys.products.all,
+        "related",
+        categoryId,
+        currentProductId,
+      ] as const,
+  },
+  categories: {
+    all: ["categories"] as const,
+    list: (parentId?: string) =>
+      [...queryKeys.categories.all, "list", parentId] as const,
+    detail: (id: string | undefined) =>
+      [...queryKeys.categories.all, "detail", id] as const,
+  },
+  cart: {
+    all: ["cart"] as const,
+    summary: () => [...queryKeys.cart.all, "summary"] as const,
+    vouchers: () => [...queryKeys.cart.all, "vouchers"] as const,
+    voucherPreview: (code: string) =>
+      [...queryKeys.cart.all, "voucher-preview", code] as const,
+  },
+  addresses: {
+    all: ["addresses"] as const,
+    list: () => [...queryKeys.addresses.all, "list"] as const,
+  },
+  locations: {
+    all: ["locations"] as const,
+    provinces: () => [...queryKeys.locations.all, "provinces"] as const,
+    wards: (provinceCode: string) =>
+      [...queryKeys.locations.all, "wards", provinceCode] as const,
+  },
+  orders: {
+    all: ["orders"] as const,
+    list: (filters: Record<string, unknown> | object = {}) =>
+      [...queryKeys.orders.all, "list", filters] as const,
+    counts: (filters: Record<string, unknown> | object = {}) =>
+      [...queryKeys.orders.all, "counts", filters] as const,
+    detail: (id: string) => [...queryKeys.orders.all, "detail", id] as const,
+    payments: (orderId: string) =>
+      [...queryKeys.orders.all, "payments", orderId] as const,
+  },
+  user: {
+    all: ["user"] as const,
+    me: () => [...queryKeys.user.all, "me"] as const,
+  },
+} as const;

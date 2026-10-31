@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { storefrontEvents } from "@ecom/api";
 import { cartService } from "@/services/cart.service.ts";
 import { queryKeys } from "@/constants/queryKeys.ts";
 import {
@@ -28,11 +29,9 @@ export function useCartQuery() {
   });
 
   useEffect(() => {
-    const handleCartChanged = () => {
+    return storefrontEvents.cart.onChanged(() => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.cart.all });
-    };
-    window.addEventListener("cart:changed", handleCartChanged);
-    return () => window.removeEventListener("cart:changed", handleCartChanged);
+    });
   }, [queryClient]);
 
   return {
