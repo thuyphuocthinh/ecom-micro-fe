@@ -23,19 +23,18 @@ describe("CategoryFacetList Component", () => {
     );
 
     // Should display the true sum of facets (0 + 0 + 452 + 0 = 452), not 12
-    const allCatBtn = screen.getByRole("button", {
+    const allCatCheckbox = screen.getByRole("checkbox", {
       name: /tất cả danh mục/i,
     });
-    expect(allCatBtn).toHaveTextContent("452");
-    expect(allCatBtn).not.toHaveTextContent("12");
+    expect(allCatCheckbox).toBeChecked();
+    expect(screen.getAllByText("452").length).toBe(2);
 
     // Each individual category count should also be rendered
-    expect(screen.getByRole("button", { name: /điện tử/i })).toHaveTextContent(
-      "452",
-    );
-    expect(screen.getByRole("button", { name: /sách/i })).toHaveTextContent(
-      "0",
-    );
+    const electronicsCheckbox = screen.getByRole("checkbox", {
+      name: /điện tử/i,
+    });
+    expect(electronicsCheckbox).not.toBeChecked();
+    expect(screen.getAllByText("0").length).toBeGreaterThanOrEqual(1);
   });
 
   it("falls back to totalCount when facets list is empty", () => {
@@ -48,10 +47,11 @@ describe("CategoryFacetList Component", () => {
       />,
     );
 
-    const allCatBtn = screen.getByRole("button", {
+    const allCatCheckbox = screen.getByRole("checkbox", {
       name: /tất cả danh mục/i,
     });
-    expect(allCatBtn).toHaveTextContent("99");
+    expect(allCatCheckbox).toBeChecked();
+    expect(screen.getByText("99")).toBeInTheDocument();
   });
 
   it("invokes onSelectCategory with undefined when clicking 'Tất cả danh mục'", async () => {
@@ -66,10 +66,10 @@ describe("CategoryFacetList Component", () => {
       />,
     );
 
-    const allCatBtn = screen.getByRole("button", {
+    const allCatCheckbox = screen.getByRole("checkbox", {
       name: /tất cả danh mục/i,
     });
-    await user.click(allCatBtn);
+    await user.click(allCatCheckbox);
 
     expect(handleSelect).toHaveBeenCalledWith(undefined);
   });
@@ -86,10 +86,10 @@ describe("CategoryFacetList Component", () => {
       />,
     );
 
-    const electronicsBtn = screen.getByRole("button", {
+    const electronicsCheckbox = screen.getByRole("checkbox", {
       name: /điện tử/i,
     });
-    await user.click(electronicsBtn);
+    await user.click(electronicsCheckbox);
 
     expect(handleSelect).toHaveBeenCalledWith("cat_electronics");
   });
@@ -106,10 +106,10 @@ describe("CategoryFacetList Component", () => {
       />,
     );
 
-    const electronicsBtn = screen.getByRole("button", {
+    const electronicsCheckbox = screen.getByRole("checkbox", {
       name: /điện tử/i,
     });
-    await user.click(electronicsBtn);
+    await user.click(electronicsCheckbox);
 
     expect(handleSelect).toHaveBeenCalledWith(undefined);
   });

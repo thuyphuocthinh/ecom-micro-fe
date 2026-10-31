@@ -27,6 +27,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
       className,
       id: explicitId,
       disabled,
+      checked,
       ...rest
     },
     ref,
@@ -36,23 +37,26 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
     const hintId = `${id}-hint`;
     const errorId = `${id}-error`;
 
+    const isChecked = checked === true;
+
     return (
       <div className={cx("flex flex-col gap-1", className)}>
         <label
           htmlFor={id}
           className={cx(
-            "flex items-start gap-2.5 text-[15px] select-none text-ink leading-normal transition-colors",
+            "inline-flex items-start gap-2.5 text-[15px] select-none text-ink leading-normal transition-colors",
             disabled
               ? "opacity-55 cursor-not-allowed"
               : "cursor-pointer hover:text-brand",
           )}
         >
-          <span className="relative flex items-center justify-center mt-0.5 shrink-0">
+          <span className="relative flex items-center justify-center mt-0.5 shrink-0 size-5">
             <input
               {...rest}
               ref={ref}
               id={id}
               type="checkbox"
+              checked={checked}
               disabled={disabled}
               aria-invalid={Boolean(error)}
               aria-describedby={error ? errorId : hint ? hintId : undefined}
@@ -62,32 +66,53 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
             <span
               aria-hidden="true"
               className={cx(
-                "size-5 rounded-[6px] border bg-white transition-all flex items-center justify-center",
-                error
-                  ? "border-err"
-                  : "border-field-border peer-focus-visible:ring-3 peer-focus-visible:ring-brand/25 peer-focus-visible:border-brand",
-                "peer-checked:bg-brand peer-checked:border-brand peer-checked:text-white",
-                "peer-indeterminate:bg-brand peer-indeterminate:border-brand peer-indeterminate:text-white",
-                disabled && "peer-checked:bg-muted peer-checked:border-muted",
+                "absolute inset-0 size-5 rounded-[6px] border transition-all pointer-events-none",
+                "peer-focus-visible:ring-3 peer-focus-visible:ring-brand/25 peer-focus-visible:border-brand",
+                disabled
+                  ? isChecked
+                    ? "bg-muted border-muted text-white"
+                    : "bg-canvas border-line"
+                  : isChecked
+                    ? "bg-brand border-brand text-white shadow-xs"
+                    : error
+                      ? "bg-white border-err"
+                      : "bg-white border-field-border peer-checked:bg-brand peer-checked:border-brand",
+                indeterminate && "bg-brand border-brand text-white",
               )}
-            >
-              {indeterminate ? (
-                <Icon
-                  name="minus"
-                  size={14}
-                  className="stroke-[3] text-white"
-                />
-              ) : (
-                <Icon
-                  name="check"
-                  size={14}
-                  className="stroke-[2.5] text-white transition-transform scale-0 peer-checked:scale-100"
-                />
-              )}
-            </span>
+            />
+            {/* Check or Minus Icon */}
+            {indeterminate ? (
+              <Icon
+                name="minus"
+                size={14}
+                strokeWidth={3}
+                className="relative z-10 text-white pointer-events-none"
+              />
+            ) : (
+              <Icon
+                name="check"
+                size={14}
+                strokeWidth={3}
+                className={cx(
+                  "relative z-10 text-white pointer-events-none transition-all",
+                  isChecked
+                    ? "scale-100 opacity-100"
+                    : "scale-0 opacity-0 peer-checked:scale-100 peer-checked:opacity-100",
+                )}
+              />
+            )}
           </span>
 
-          {label && <span className="font-medium text-ink">{label}</span>}
+          {label && (
+            <span
+              className={cx(
+                "font-medium transition-colors",
+                isChecked ? "text-brand font-semibold" : "text-ink",
+              )}
+            >
+              {label}
+            </span>
+          )}
         </label>
 
         {hint && !error && (

@@ -164,13 +164,15 @@ describe("SearchPage Integration (AC-1 to AC-9)", () => {
     await waitFor(() => {
       expect(screen.getByText("iPhone 15 Pro Max")).toBeInTheDocument();
       expect(
-        screen.getAllByRole("button", { name: /Điện thoại/i }).length,
+        screen.getAllByRole("checkbox", { name: /Điện thoại/i }).length,
       ).toBeGreaterThanOrEqual(1);
     });
 
-    // Find category button in sidebar
-    const phoneButtons = screen.getAllByRole("button", { name: /Điện thoại/i });
-    await user.click(phoneButtons[0]);
+    // Find category checkbox in sidebar
+    const phoneCheckboxes = screen.getAllByRole("checkbox", {
+      name: /Điện thoại/i,
+    });
+    await user.click(phoneCheckboxes[0]);
 
     // Check that URL updated with category param
     expect(screen.getByTestId("location-search")).toHaveTextContent(

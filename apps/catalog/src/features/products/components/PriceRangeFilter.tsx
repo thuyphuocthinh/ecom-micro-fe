@@ -141,7 +141,7 @@ export function PriceRangeFilter({
               min="0"
               step="10000"
               placeholder="Từ ₫"
-              className="text-sm tnum px-3 py-1.5 min-h-[38px] rounded-[8px]"
+              className="text-sm tnum px-3 py-1.5 min-h-[38px] rounded-[8px] [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
               {...register("minPrice")}
             />
           </div>
@@ -156,7 +156,7 @@ export function PriceRangeFilter({
               min="0"
               step="10000"
               placeholder="Đến ₫"
-              className="text-sm tnum px-3 py-1.5 min-h-[38px] rounded-[8px]"
+              className="text-sm tnum px-3 py-1.5 min-h-[38px] rounded-[8px] [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
               {...register("maxPrice")}
             />
           </div>

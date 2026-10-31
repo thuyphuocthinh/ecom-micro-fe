@@ -7,7 +7,7 @@ import {
   type KeyboardEvent,
 } from "react";
 import { Link } from "react-router";
-import { Button, Icon, linkClasses } from "@ecom/ui";
+import { Button, Icon, linkClasses, TextField } from "@ecom/ui";
 import type { VoucherListItem } from "@/types";
 import { formatCurrency } from "@/features/cart/utils/cart-format.ts";
 import {
@@ -155,10 +155,11 @@ export function VoucherPicker({
       <div className="relative">
         <div className="flex gap-2">
           <div className="relative w-full">
-            <input
+            <TextField
               id="coupon"
               name="coupon"
               role="combobox"
+              label={<span className="sr-only">Mã giảm giá</span>}
               type="text"
               autoComplete="off"
               spellCheck={false}
@@ -182,18 +183,22 @@ export function VoucherPicker({
               onFocus={open}
               onClick={open}
               onKeyDown={handleKeyDown}
-              className="w-full min-h-[44px] pl-3.5 pr-10 border border-field-border rounded-[10px] bg-white text-ink text-[15px] focus:outline-none focus:border-brand focus:ring-3 focus:ring-brand/25 transition-colors aria-invalid:border-err disabled:opacity-55 disabled:cursor-not-allowed"
+              className="pr-10 min-h-[44px]"
+              adornment={
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  tabIndex={-1}
+                  aria-label="Mở danh sách mã giảm giá"
+                  disabled={isGuest}
+                  onClick={() => (isOpen ? setIsOpen(false) : open())}
+                  className="absolute right-1 top-1/2 -translate-y-1/2 size-8 min-h-0 p-0 text-muted hover:text-ink hover:bg-transparent inline-flex items-center justify-center cursor-pointer"
+                >
+                  <Icon name="chevron-down" size={16} />
+                </Button>
+              }
             />
-            <button
-              type="button"
-              tabIndex={-1}
-              aria-label="Mở danh sách mã giảm giá"
-              disabled={isGuest}
-              onClick={() => (isOpen ? setIsOpen(false) : open())}
-              className="absolute right-2 top-1/2 -translate-y-1/2 size-8 flex items-center justify-center rounded-control text-muted hover:text-ink disabled:opacity-55"
-            >
-              <Icon name="chevron-down" size={16} />
-            </button>
           </div>
           <Button
             type="button"

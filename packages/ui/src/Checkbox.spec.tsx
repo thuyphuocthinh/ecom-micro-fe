@@ -94,4 +94,29 @@ describe("Checkbox", () => {
       expect.anything(),
     );
   });
+
+  it("renders check icon with scale-100 when checked={true}", () => {
+    const { container } = render(
+      <Checkbox label="Active" checked={true} readOnly />,
+    );
+    const svg = container.querySelector("svg");
+    expect(svg).toBeInTheDocument();
+    expect(svg?.className.baseVal || svg?.getAttribute("class")).toContain(
+      "scale-100",
+    );
+    expect(svg?.className.baseVal || svg?.getAttribute("class")).toContain(
+      "opacity-100",
+    );
+  });
+
+  it("renders check icon with scale-0 when checked={false}", () => {
+    const { container } = render(
+      <Checkbox label="Inactive" checked={false} readOnly />,
+    );
+    const svg = container.querySelector("svg");
+    expect(svg).toBeInTheDocument();
+    expect(svg?.className.baseVal || svg?.getAttribute("class")).toContain(
+      "scale-0",
+    );
+  });
 });

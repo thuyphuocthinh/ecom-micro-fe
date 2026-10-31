@@ -32,7 +32,11 @@ export function TextField({
   const inputId = id ?? generatedId;
   const hintId = `${inputId}-hint`;
   const errorId = `${inputId}-error`;
-  const describedByIds = [hint ? hintId : null, errorId, describedBy]
+  const describedByIds = [
+    hint ? hintId : null,
+    error ? errorId : describedBy ? null : errorId,
+    describedBy,
+  ]
     .filter(Boolean)
     .join(" ");
 

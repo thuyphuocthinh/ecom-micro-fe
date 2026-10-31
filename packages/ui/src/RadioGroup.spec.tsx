@@ -84,4 +84,34 @@ describe("RadioGroup", () => {
     );
     spy.mockRestore();
   });
+
+  it("renders RadioGroup.Pill items with swatch and handles selection", async () => {
+    const user = userEvent.setup();
+    const handleChange = vi.fn();
+
+    render(
+      <RadioGroup name="sku" value="sku_1" onChange={handleChange}>
+        <RadioGroup.Pill value="sku_1" label="Đen" swatch="#000000" />
+        <RadioGroup.Pill value="sku_2" label="Trắng" swatch="#ffffff" soldOut />
+      </RadioGroup>,
+    );
+
+    const blackPill = screen.getByLabelText("Đen");
+    const whitePill = screen.getByLabelText("Trắng - Hết hàng");
+
+    expect(blackPill).toBeChecked();
+    expect(whitePill).not.toBeChecked();
+    expect(screen.getByText("· Hết hàng")).toBeInTheDocument();
+
+    await user.click(screen.getByText("Trắng"));
+    expect(handleChange).toHaveBeenCalledWith("sku_2");
+  });
+
+  it("throws error if RadioGroup.Pill is rendered outside RadioGroup", () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(() => render(<RadioGroup.Pill value="x" label="Lỗi" />)).toThrow(
+      "<RadioGroup.Pill> must be used within <RadioGroup>",
+    );
+    spy.mockRestore();
+  });
 });

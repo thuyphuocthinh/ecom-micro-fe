@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Button, Icon } from "@ecom/ui";
+import { Checkbox } from "@ecom/ui";
 import type { CategoryFacet } from "@/types";
 
 export interface CategoryFacetListProps {
@@ -26,88 +26,52 @@ export function CategoryFacetList({
   }, [facets, totalCount]);
 
   return (
-    <fieldset className="border-0 p-0 m-0 flex flex-col">
+    <fieldset className="border-0 p-0 m-0 flex flex-col gap-1">
       <legend className="font-head font-bold text-lg text-ink mb-1.5 p-0">
         Nhóm hàng
       </legend>
 
       <div className="flex flex-col">
         {/* All Categories Option */}
-        <Button
-          type="button"
-          variant="ghost"
-          onClick={() => onSelectCategory(undefined)}
-          className="flex items-center gap-3 min-h-[44px] px-0 w-full justify-start text-[15px] hover:text-brand transition-colors text-left font-normal hover:bg-transparent"
-        >
-          <span
-            className={`size-5 rounded flex items-center justify-center border transition-colors ${
-              isAllSelected
-                ? "bg-brand border-brand text-white"
-                : "border-line bg-white"
-            }`}
-          >
-            {isAllSelected && (
-              <Icon
-                name="check"
-                size={14}
-                className="stroke-[2.5] text-white"
-              />
-            )}
-          </span>
-          <span
-            className={`flex-1 text-ink transition-colors ${
-              isAllSelected ? "font-semibold text-brand" : ""
-            }`}
-          >
-            Tất cả danh mục
-          </span>
+        <div className="flex items-center justify-between min-h-[40px] py-1">
+          <Checkbox
+            id="cat-facet-all"
+            label="Tất cả danh mục"
+            checked={isAllSelected}
+            onChange={() => onSelectCategory(undefined)}
+            className="flex-1"
+          />
           {typeof allCategoriesCount === "number" && (
-            <span className="tnum text-[#5b6472] text-[13.5px]">
+            <span className="tnum text-[#5b6472] text-[13.5px] shrink-0 pl-2">
               {allCategoriesCount}
             </span>
           )}
-        </Button>
+        </div>
 
         {/* Category Items */}
         {facets.map((facet) => {
           const isSelected = selectedCategoryId === facet.categoryId;
 
           return (
-            <Button
+            <div
               key={facet.categoryId}
-              type="button"
-              variant="ghost"
-              onClick={() =>
-                onSelectCategory(isSelected ? undefined : facet.categoryId)
-              }
-              className="flex items-center gap-3 min-h-[44px] px-0 w-full justify-start text-[15px] hover:text-brand transition-colors text-left font-normal hover:bg-transparent"
+              className="flex items-center justify-between min-h-[40px] py-1"
             >
-              <span
-                className={`size-5 rounded flex items-center justify-center border transition-colors ${
-                  isSelected
-                    ? "bg-brand border-brand text-white"
-                    : "border-line bg-white"
-                }`}
-              >
-                {isSelected && (
-                  <Icon
-                    name="check"
-                    size={14}
-                    className="stroke-[2.5] text-white"
-                  />
-                )}
-              </span>
-              <span
-                className={`flex-1 text-ink transition-colors truncate pr-2 ${
-                  isSelected ? "font-semibold text-brand" : ""
-                }`}
-              >
-                {facet.name}
-              </span>
-              <span className="tnum text-[#5b6472] text-[13.5px] shrink-0">
+              <Checkbox
+                id={`cat-facet-${facet.categoryId}`}
+                label={
+                  <span className="truncate pr-2 block">{facet.name}</span>
+                }
+                checked={isSelected}
+                onChange={() =>
+                  onSelectCategory(isSelected ? undefined : facet.categoryId)
+                }
+                className="flex-1 min-w-0"
+              />
+              <span className="tnum text-[#5b6472] text-[13.5px] shrink-0 pl-2">
                 {facet.count}
               </span>
-            </Button>
+            </div>
           );
         })}
       </div>

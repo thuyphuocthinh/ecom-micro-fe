@@ -16,7 +16,7 @@ export interface RadioProps extends Omit<
 }
 
 export const Radio = forwardRef<HTMLInputElement, RadioProps>(function Radio(
-  { label, hint, error, className, id: explicitId, disabled, ...rest },
+  { label, hint, error, className, id: explicitId, disabled, checked, ...rest },
   ref,
 ) {
   const generatedId = useId();
@@ -35,12 +35,13 @@ export const Radio = forwardRef<HTMLInputElement, RadioProps>(function Radio(
             : "cursor-pointer hover:text-brand",
         )}
       >
-        <span className="relative flex items-center justify-center mt-0.5 shrink-0">
+        <span className="relative flex items-center justify-center mt-0.5 shrink-0 size-5">
           <input
             {...rest}
             ref={ref}
             id={id}
             type="radio"
+            checked={checked}
             disabled={disabled}
             aria-invalid={Boolean(error)}
             aria-describedby={error ? errorId : hint ? hintId : undefined}
@@ -50,25 +51,46 @@ export const Radio = forwardRef<HTMLInputElement, RadioProps>(function Radio(
           <span
             aria-hidden="true"
             className={cx(
-              "size-5 rounded-full border bg-white flex items-center justify-center transition-all",
+              "absolute inset-0 size-5 rounded-full border bg-white transition-all pointer-events-none",
               error
                 ? "border-err"
                 : "border-field-border peer-focus-visible:ring-3 peer-focus-visible:ring-brand/25 peer-focus-visible:border-brand",
-              "peer-checked:border-brand",
-              disabled && "peer-checked:border-muted",
+              checked !== undefined
+                ? checked
+                  ? disabled
+                    ? "border-muted border-2"
+                    : "border-brand border-2"
+                  : ""
+                : disabled
+                  ? "peer-checked:border-muted peer-checked:border-2"
+                  : "peer-checked:border-brand peer-checked:border-2",
             )}
-          >
-            {/* Custom Radio Inner Dot */}
-            <span
-              className={cx(
-                "size-2.5 rounded-full bg-brand transition-transform scale-0 peer-checked:scale-100",
-                disabled && "bg-muted",
-              )}
-            />
-          </span>
+          />
+          {/* Custom Radio Inner Dot */}
+          <span
+            aria-hidden="true"
+            className={cx(
+              "relative z-10 size-2.5 rounded-full transition-all pointer-events-none",
+              disabled ? "bg-muted" : "bg-brand",
+              checked !== undefined
+                ? checked
+                  ? "scale-100 opacity-100"
+                  : "scale-0 opacity-0"
+                : "scale-0 opacity-0 peer-checked:scale-100 peer-checked:opacity-100",
+            )}
+          />
         </span>
 
-        {label && <span className="font-medium text-ink">{label}</span>}
+        {label && (
+          <span
+            className={cx(
+              "font-medium transition-colors",
+              checked ? "font-semibold text-brand" : "text-ink",
+            )}
+          >
+            {label}
+          </span>
+        )}
       </label>
 
       {hint && !error && (

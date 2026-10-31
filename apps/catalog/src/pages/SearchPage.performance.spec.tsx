@@ -257,7 +257,9 @@ describe("the facets are not asked again for nothing (AC-11)", () => {
     renderPage();
     await screen.findByText("Điện thoại mới 1");
 
-    await user.click(screen.getAllByRole("button", { name: /Điện thoại/i })[0]);
+    await user.click(
+      screen.getAllByRole("checkbox", { name: /Điện thoại/i })[0],
+    );
     await waitFor(() =>
       expect(productService.getProducts).toHaveBeenCalledTimes(2),
     );

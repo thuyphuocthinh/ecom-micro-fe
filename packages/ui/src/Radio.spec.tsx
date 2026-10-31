@@ -112,4 +112,24 @@ describe("Radio", () => {
       expect.anything(),
     );
   });
+
+  it("renders inner dot with scale-100 when checked={true}", () => {
+    const { container } = render(
+      <Radio label="Active" value="1" checked={true} readOnly />,
+    );
+    // Inner dot is the span with size-2.5 and bg-brand
+    const innerDot = container.querySelector(".size-2\\.5");
+    expect(innerDot).toBeInTheDocument();
+    expect(innerDot?.className).toContain("scale-100");
+    expect(innerDot?.className).toContain("opacity-100");
+  });
+
+  it("renders inner dot with scale-0 when checked={false}", () => {
+    const { container } = render(
+      <Radio label="Inactive" value="0" checked={false} readOnly />,
+    );
+    const innerDot = container.querySelector(".size-2\\.5");
+    expect(innerDot).toBeInTheDocument();
+    expect(innerDot?.className).toContain("scale-0");
+  });
 });
