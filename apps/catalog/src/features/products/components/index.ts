@@ -7,6 +7,7 @@ export * from "./ProductSortSelect.tsx";
 export * from "./ProductFilters.tsx";
 export * from "./ProductFiltersSidebar.tsx";
 export * from "./ProductFiltersDrawer.tsx";
+export * from "./ActiveFilterChips.tsx";
 export * from "./ProductGallery.tsx";
 export * from "./ProductBuyBox.tsx";
 export * from "./ProductSkuSelector.tsx";
