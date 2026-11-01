@@ -17,5 +17,6 @@ export const queryKeys = {
     all: sharedKeys.products.all,
     bestsellers: sharedKeys.products.bestsellers,
     categories: () => sharedKeys.categories.all,
+    suggest: sharedKeys.products.suggest,
   },
 } as const;

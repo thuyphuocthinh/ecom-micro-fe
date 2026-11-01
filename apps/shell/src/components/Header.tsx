@@ -1,8 +1,6 @@
-import { useState, memo, type FormEvent } from "react";
-import { Link, useNavigate, useSearchParams, useLocation } from "react-router";
+import { memo } from "react";
+import { Link, useNavigate } from "react-router";
 import {
-  Button,
-  SearchInput,
   Avatar,
   DropdownMenu,
   DropdownMenuHeader,
@@ -15,6 +13,7 @@ import { formatCartAriaLabel } from "@/utils/cart.ts";
 import { Icon } from "@/components/common/Icon.tsx";
 import { CategoryNav } from "@/components/CategoryNav.tsx";
 import { prefetchOnIntent } from "@/libs/remote-loaders.ts";
+import { HeaderSearch } from "@/features/search/HeaderSearch.tsx";
 
 interface CartButtonProps {
   cartCount: number;
@@ -45,31 +44,7 @@ const CartButton = memo(function CartButton({ cartCount }: CartButtonProps) {
 
 export function Header() {
   const { status, user, cartCount, logout } = useAuth();
-  const [searchParams] = useSearchParams();
-  const location = useLocation();
   const navigate = useNavigate();
-
-  const urlQ =
-    location.pathname === "/search" ? searchParams.get("q") || "" : "";
-  const [searchQuery, setSearchQuery] = useState(urlQ);
-  const [prevUrlQ, setPrevUrlQ] = useState(urlQ);
-
-  // Synchronize search input with URL query param `q` during render without cascading renders
-  if (prevUrlQ !== urlQ) {
-    setPrevUrlQ(urlQ);
-    setSearchQuery(urlQ);
-  }
-
-  const handleSearch = (e: FormEvent) => {
-    e.preventDefault();
-    const trimmed = searchQuery.trim();
-    if (trimmed) {
-      navigate(`/search?q=${encodeURIComponent(trimmed)}`);
-    } else if (location.pathname === "/search") {
-      navigate("/search");
-    }
-  };
-
   const { displayName, initial, avatarUrl } = getUserAvatarInfo(user);
 
   return (
@@ -96,30 +71,7 @@ export function Header() {
         </Link>
 
         {/* Search */}
-        <form
-          role="search"
-          onSubmit={handleSearch}
-          className="flex-1 max-w-[500px] min-w-[240px] flex gap-2 order-last md:order-none w-full md:w-auto"
-        >
-          <SearchInput
-            id="q"
-            name="q"
-            autoComplete="off"
-            spellCheck={false}
-            placeholder="Tìm tai nghe, balo, áo thun…"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            aria-label="Tìm sản phẩm"
-            startAdornment={<Icon name="search" size={20} className="size-5" />}
-          />
-          <Button
-            type="submit"
-            variant="primary"
-            {...prefetchOnIntent("/search")}
-          >
-            Tìm kiếm
-          </Button>
-        </form>
+        <HeaderSearch />
 
         {/* Account & Cart Nav */}
         <nav

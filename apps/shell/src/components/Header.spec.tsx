@@ -158,4 +158,11 @@ describe("Header (AC-18, AC-20, AC-21)", () => {
     const input = screen.getByRole("searchbox", { name: "Tìm sản phẩm" });
     expect(input).toHaveValue("");
   });
+
+  it("renders the HeaderSearch component", () => {
+    renderHeader({});
+    expect(
+      screen.getByRole("searchbox", { name: "Tìm sản phẩm" }),
+    ).toBeInTheDocument();
+  });
 });

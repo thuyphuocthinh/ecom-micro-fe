@@ -9,6 +9,8 @@ export const queryKeys = {
       [...queryKeys.products.all, "list", filters] as const,
     detail: (id: string | undefined) =>
       [...queryKeys.products.all, "detail", id] as const,
+    suggest: (query: string) =>
+      [...queryKeys.products.all, "suggest", query] as const,
     facets: (filters: Record<string, unknown> | object = {}) =>
       [...queryKeys.products.all, "facets", filters] as const,
     bestsellers: (limit = 8) =>

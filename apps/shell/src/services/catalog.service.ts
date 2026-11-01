@@ -1,4 +1,5 @@
 import { api } from "@ecom/api";
+import type { ProductSuggestResponse } from "@/features/search/types.ts";
 
 export interface ApiProduct {
   id: string;
@@ -34,5 +35,17 @@ export const catalogService = {
   async getCategories(): Promise<ApiCategory[]> {
     const res = await api.get("/catalog/categories");
     return (res.data ?? []) as ApiCategory[];
+  },
+
+  async getSuggest(q: string, limit = 4): Promise<ProductSuggestResponse> {
+    const res = await api.get("/catalog/products/suggest" as any, {
+      query: { q, limit },
+      silent: true,
+    });
+    return (res.data ?? {
+      query: q,
+      categories: [],
+      products: [],
+    }) as ProductSuggestResponse;
   },
 };

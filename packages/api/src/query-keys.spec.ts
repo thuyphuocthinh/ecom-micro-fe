@@ -14,6 +14,11 @@ describe("queryKeys", () => {
       "detail",
       "p1",
     ]);
+    expect(queryKeys.products.suggest("ao polo")).toEqual([
+      "products",
+      "suggest",
+      "ao polo",
+    ]);
     expect(queryKeys.products.facets()).toEqual(["products", "facets", {}]);
     expect(queryKeys.products.bestsellers(5)).toEqual([
       "products",
