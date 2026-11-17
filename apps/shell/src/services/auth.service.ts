@@ -7,6 +7,7 @@ import type {
   ForgotPasswordPayload,
   ResetPasswordPayload,
   GoogleLoginPayload,
+  FacebookLoginPayload,
 } from "@/types";
 
 export type {
@@ -23,6 +24,8 @@ export type {
   PendingPasswordResetSession,
   GoogleLoginPayload,
   GoogleLoginResponseData,
+  FacebookLoginPayload,
+  FacebookLoginResponseData,
 } from "@/types";
 
 export const authService = {
@@ -86,6 +89,14 @@ export const authService = {
       body: {
         idToken: payload.idToken,
         nonce: payload.nonce,
+      },
+    });
+  },
+
+  loginWithFacebook(payload: FacebookLoginPayload) {
+    return api.post("/auth/facebook", {
+      body: {
+        accessToken: payload.accessToken,
       },
     });
   },

@@ -83,6 +83,16 @@ export interface GoogleLoginResponseData {
   isNewUser: boolean;
 }
 
+export interface FacebookLoginPayload {
+  accessToken: string;
+}
+
+export interface FacebookLoginResponseData {
+  accessToken: string;
+  refreshToken: string;
+  isNewUser: boolean;
+}
+
 export interface ChangePasswordPayload {
   currentPassword: string;
   newPassword: string;

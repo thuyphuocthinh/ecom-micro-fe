@@ -6,6 +6,7 @@ import { useLoginMutation } from "@/features/auth/hooks/useLoginMutation.ts";
 import { loginFormSchema, type LoginFormData } from "./schemas.ts";
 import { sanitizeReturnTo } from "@/utils/redirect.ts";
 import { GoogleAuthButton } from "./GoogleAuthButton.tsx";
+import { FacebookAuthButton } from "./FacebookAuthButton.tsx";
 import { Divider } from "@/components/common/Divider.tsx";
 
 export function LoginForm() {
@@ -117,7 +118,10 @@ export function LoginForm() {
 
       <Divider>Hoặc</Divider>
 
-      <GoogleAuthButton returnTo={rawReturnTo} context="signin" />
+      <div className="flex flex-col gap-3">
+        <GoogleAuthButton returnTo={rawReturnTo} context="signin" />
+        <FacebookAuthButton returnTo={rawReturnTo} context="signin" />
+      </div>
     </div>
   );
 }

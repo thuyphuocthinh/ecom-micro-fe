@@ -1,4 +1,5 @@
 import { GoogleIcon } from "./google.tsx";
+import { FacebookIcon } from "./facebook.tsx";
 import { SearchIcon } from "./search.tsx";
 import { CartIcon } from "./cart.tsx";
 import { OrdersIcon } from "./orders.tsx";
@@ -21,6 +22,7 @@ import { XCircleIcon } from "./x-circle.tsx";
 
 export const icons = {
   google: GoogleIcon,
+  facebook: FacebookIcon,
   search: SearchIcon,
   cart: CartIcon,
   orders: OrdersIcon,
@@ -46,6 +48,7 @@ export type IconName = keyof typeof icons;
 
 export {
   GoogleIcon,
+  FacebookIcon,
   SearchIcon,
   CartIcon,
   OrdersIcon,

@@ -5,6 +5,7 @@ import { Button, TextField, PasswordField, Checkbox } from "@ecom/ui";
 import { useRegisterMutation } from "@/features/auth/hooks/useRegisterMutation.ts";
 import { registerFormSchema, type RegisterFormData } from "./schemas.ts";
 import { GoogleAuthButton } from "./GoogleAuthButton.tsx";
+import { FacebookAuthButton } from "./FacebookAuthButton.tsx";
 import { Divider } from "@/components/common/Divider.tsx";
 import type { RegisterStep1SuccessPayload } from "@/types";
 
@@ -159,7 +160,10 @@ export function RegisterForm({
 
       <Divider>Hoặc</Divider>
 
-      <GoogleAuthButton returnTo={rawReturnTo} context="signup" />
+      <div className="flex flex-col gap-3">
+        <GoogleAuthButton returnTo={rawReturnTo} context="signup" />
+        <FacebookAuthButton returnTo={rawReturnTo} context="signup" />
+      </div>
     </div>
   );
 }

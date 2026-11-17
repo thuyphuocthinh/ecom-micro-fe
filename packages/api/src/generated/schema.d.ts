@@ -404,6 +404,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/facebook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign in (or sign up) with a Facebook User Access Token
+         * @description Send the `accessToken` that Facebook JavaScript SDK gives the page.
+         */
+        post: operations["FacebookAuthController_login"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/google/link": {
         parameters: {
             query?: never;
@@ -1685,6 +1705,18 @@ export interface components {
             /** @description Opaque Refresh Token */
             refreshToken: string;
             /** @description True when this sign-in created the account (a good moment to ask for a profile) */
+            isNewUser: boolean;
+        };
+        FacebookTokenDto: {
+            /** @description The User Access Token received from Facebook JavaScript SDK / Login Dialog */
+            accessToken: string;
+        };
+        FacebookLoginResponseDto: {
+            /** @description JWT Access Token */
+            accessToken: string;
+            /** @description Opaque Refresh Token */
+            refreshToken: string;
+            /** @description True when this sign-in created the account */
             isNewUser: boolean;
         };
         LinkGoogleDto: {
@@ -3202,6 +3234,47 @@ export interface operations {
             };
             /** @description No Google account is linked (AUTH-019) */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FacebookAuthController_login: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FacebookTokenDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FacebookLoginResponseDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
