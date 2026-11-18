@@ -78,7 +78,9 @@ export function GoogleAuthButton({
             context: context === "signup" ? "signup" : "signin",
           });
 
-          const containerWidth = containerRef.current.clientWidth;
+          const containerWidth =
+            containerRef.current.parentElement?.clientWidth ||
+            containerRef.current.clientWidth;
           const targetWidth =
             containerWidth > 0
               ? Math.min(400, Math.max(200, Math.floor(containerWidth)))

@@ -54,7 +54,7 @@ export function AuthLayout({
         id="main"
         className="flex items-center justify-center p-6 sm:p-12 bg-white"
       >
-        <div className="w-full max-w-[420px] flex flex-col gap-6">
+        <div className="w-full max-w-[400px] flex flex-col gap-6">
           <ErrorBoundary>
             <Suspense fallback={<AuthFallback />}>
               <Outlet />
