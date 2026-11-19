@@ -154,6 +154,9 @@ const BAD_RESPONSE = "Hệ thống trả về dữ liệu không đọc được
 
 /** The sentence for a status when the code has none of its own. */
 function byStatus(status: number): string {
+  if (status === 503) {
+    return "Hệ thống đang bảo trì để nâng cấp định kỳ. Vui lòng quay lại sau ít phút.";
+  }
   if (status >= 500) return "Hệ thống đang bận, hãy thử lại sau.";
   switch (status) {
     case 400:

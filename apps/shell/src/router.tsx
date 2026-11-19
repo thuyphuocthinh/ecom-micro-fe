@@ -41,6 +41,11 @@ const OrderDetailPage = lazy(() =>
 const NotFoundPage = lazy(() =>
   import("@/pages/NotFoundPage.tsx").then((m) => ({ default: m.NotFoundPage })),
 );
+const MaintenancePage = lazy(() =>
+  import("@/pages/MaintenancePage.tsx").then((m) => ({
+    default: m.MaintenancePage,
+  })),
+);
 const SearchPage = lazy(() =>
   import("catalog/SearchPage").then((m) => ({
     default: m.SearchPage || m.default,
@@ -73,6 +78,10 @@ const OrderSuccessPage = lazy(() =>
 );
 
 export const router = createBrowserRouter([
+  {
+    path: "/maintenance",
+    element: <MaintenancePage />,
+  },
   {
     element: <StoreLayout />,
     errorElement: <RouteErrorBoundary />,

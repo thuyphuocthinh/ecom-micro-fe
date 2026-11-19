@@ -8,7 +8,19 @@ import { api } from "@ecom/api";
  * Customers read `userMessage`: friendly Vietnamese, never a code or a technical word.
  */
 export function ToastHost() {
-  useEffect(() => api.onError((error) => toast.error(error.userMessage)), []);
+  useEffect(() => {
+    return api.onError((error) => {
+      if (
+        error.status === 503 &&
+        typeof window !== "undefined" &&
+        !window.location.pathname.startsWith("/maintenance")
+      ) {
+        window.location.href = "/maintenance";
+        return;
+      }
+      toast.error(error.userMessage);
+    });
+  }, []);
 
   return (
     <Toaster
