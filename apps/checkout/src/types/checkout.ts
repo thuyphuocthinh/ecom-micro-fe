@@ -91,8 +91,9 @@ export interface OrderResponse {
   /** What the voucher took off (0 without one). */
   discountAmount: number;
   voucherCode: string | null;
-  /** What the customer pays: the subtotal minus the discount. */
+  /** What the customer pays: the subtotal minus the discount plus shipping. */
   total: number;
+  shippingFee: number;
   items: OrderItem[];
   shippingAddress: ShippingAddressInfo;
   expiresAt: string;

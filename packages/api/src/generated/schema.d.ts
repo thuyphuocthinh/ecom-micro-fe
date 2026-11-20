@@ -404,26 +404,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/auth/facebook": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Sign in (or sign up) with a Facebook User Access Token
-         * @description Send the `accessToken` that Facebook JavaScript SDK gives the page.
-         */
-        post: operations["FacebookAuthController_login"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/auth/google/link": {
         parameters: {
             query?: never;
@@ -1231,6 +1211,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/shipping/calculate-fee": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tính phí giao hàng ước tính tại màn Checkout */
+        post: operations["ShippingController_calculateFee"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/vouchers": {
         parameters: {
             query?: never;
@@ -1705,18 +1702,6 @@ export interface components {
             /** @description Opaque Refresh Token */
             refreshToken: string;
             /** @description True when this sign-in created the account (a good moment to ask for a profile) */
-            isNewUser: boolean;
-        };
-        FacebookTokenDto: {
-            /** @description The User Access Token received from Facebook JavaScript SDK / Login Dialog */
-            accessToken: string;
-        };
-        FacebookLoginResponseDto: {
-            /** @description JWT Access Token */
-            accessToken: string;
-            /** @description Opaque Refresh Token */
-            refreshToken: string;
-            /** @description True when this sign-in created the account */
             isNewUser: boolean;
         };
         LinkGoogleDto: {
@@ -2268,6 +2253,22 @@ export interface components {
             reason: "BELOW_MINIMUM" | "NO_DISCOUNT" | "USED_UP" | "USER_LIMIT_REACHED" | null;
             /** @description What it would take off the cart (null when it cannot be used) */
             discountAmount: number | null;
+        };
+        CalculateShippingFeeDto: {
+            /**
+             * @description ID của địa chỉ đã lưu trong sổ địa chỉ người dùng
+             * @example d9b2d63d-a232-4751-bb5c-48615b88e100
+             */
+            addressId?: string;
+            /**
+             * @description Mã phường/xã (chuẩn GSO) khi chọn địa chỉ mới
+             * @example 26740
+             */
+            wardCode?: string;
+        };
+        CalculateShippingFeeResponseDto: {
+            /** @example 35000 */
+            shippingFee: number;
         };
         PreviewVoucherDto: {
             /**
@@ -3234,47 +3235,6 @@ export interface operations {
             };
             /** @description No Google account is linked (AUTH-019) */
             404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    FacebookAuthController_login: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FacebookTokenDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FacebookLoginResponseDto"];
-                };
-            };
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4918,6 +4878,30 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    ShippingController_calculateFee: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CalculateShippingFeeDto"];
+            };
+        };
+        responses: {
+            /** @description Phí giao hàng được tính theo cước GHN */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalculateShippingFeeResponseDto"];
+                };
             };
         };
     };

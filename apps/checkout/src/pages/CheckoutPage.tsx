@@ -15,6 +15,7 @@ import {
   useProvincesQuery,
   useWardsQuery,
   usePlaceOrderMutation,
+  useShippingFeeQuery,
 } from "@/features/checkout/hooks";
 import {
   CheckoutStepper,
@@ -47,6 +48,7 @@ export function CheckoutPage() {
 
   // Colocated New Address State to eliminate re-rendering the whole page on every keystroke
   const [selectedProvinceCode, setSelectedProvinceCode] = useState("");
+  const [newAddressWardCode, setNewAddressWardCode] = useState("");
   const [isNewAddressValid, setIsNewAddressValid] = useState(false);
   const newAddressFormRef = useRef<NewAddressFormHandle>(null);
   const newAddressDataRef = useRef<NewAddressFormData>({
@@ -104,6 +106,9 @@ export function CheckoutPage() {
       ) {
         setSelectedProvinceCode(patch.provinceCode);
       }
+      if (patch.wardCode !== undefined) {
+        setNewAddressWardCode(patch.wardCode);
+      }
       const complete = isNewAddressFormComplete(newAddressDataRef.current);
       setIsNewAddressValid((prev) => (prev !== complete ? complete : prev));
     },
@@ -112,6 +117,13 @@ export function CheckoutPage() {
 
   const isNewAddressIncomplete =
     selectedAddressId === "new" && !isNewAddressValid;
+
+  const { data: shippingFee = 0, isLoading: isCalculatingShipping } =
+    useShippingFeeQuery({
+      addressId: selectedAddressId !== "new" ? selectedAddressId : undefined,
+      wardCode: selectedAddressId === "new" ? newAddressWardCode : undefined,
+      hasItems: Boolean(cart && cart.items.length > 0),
+    });
 
   const handlePlaceOrder = async () => {
     if (isCartEmpty) {
@@ -291,6 +303,8 @@ export function CheckoutPage() {
               paymentMethod={paymentMethod}
               isSubmitting={isSubmitting}
               isDisabled={isNewAddressIncomplete}
+              shippingFee={shippingFee}
+              isCalculatingShipping={isCalculatingShipping}
               onPlaceOrder={handlePlaceOrder}
               voucher={{
                 code: voucher.preview?.code ?? null,

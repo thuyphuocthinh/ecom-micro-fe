@@ -9,6 +9,8 @@ export interface CheckoutSummaryAsideProps {
   paymentMethod: PaymentMethod;
   isSubmitting?: boolean;
   isDisabled?: boolean;
+  shippingFee?: number;
+  isCalculatingShipping?: boolean;
   onPlaceOrder: () => void;
   /** The voucher chosen in the cart, as the server worked it out (this component subtracts nothing). */
   voucher?: CheckoutVoucherView;
@@ -35,13 +37,16 @@ export function CheckoutSummaryAside({
   paymentMethod,
   isSubmitting = false,
   isDisabled = false,
+  shippingFee = 0,
+  isCalculatingShipping = false,
   onPlaceOrder,
   voucher,
 }: CheckoutSummaryAsideProps) {
   const isOnline = paymentMethod === "ONLINE";
   const discountAmount = voucher?.discountAmount ?? 0;
   const hasDiscount = Boolean(voucher?.code) && discountAmount > 0;
-  const total = hasDiscount ? (voucher?.total ?? subtotal) : subtotal;
+  const goodsTotal = hasDiscount ? (voucher?.total ?? subtotal) : subtotal;
+  const finalTotal = goodsTotal + shippingFee;
   const isRefreshing = Boolean(voucher?.isChecking) && hasDiscount;
   const actionText = isOnline ? "Đặt hàng và thanh toán" : "Đặt hàng";
 
@@ -129,8 +134,16 @@ export function CheckoutSummaryAside({
           </div>
         )}
         <div className="flex justify-between items-baseline">
-          <dt className="text-muted">Vận chuyển</dt>
-          <dd className="m-0 font-mono font-semibold text-ok">Miễn phí</dd>
+          <dt className="text-muted">Phí vận chuyển (GHN)</dt>
+          <dd className="m-0 font-mono font-semibold text-ink">
+            {isCalculatingShipping ? (
+              <span className="text-muted animate-pulse">Đang tính...</span>
+            ) : shippingFee > 0 ? (
+              formatCurrency(shippingFee)
+            ) : (
+              <span className="text-ok">Miễn phí</span>
+            )}
+          </dd>
         </div>
         <div className="flex justify-between items-baseline border-t border-line pt-3.5">
           <dt className="font-bold text-base text-ink">Tổng cộng</dt>
@@ -138,7 +151,7 @@ export function CheckoutSummaryAside({
             aria-live="polite"
             className="m-0 font-head font-bold text-2xl text-ink tracking-tight"
           >
-            {formatCurrency(total)}
+            {formatCurrency(finalTotal)}
           </dd>
         </div>
       </dl>

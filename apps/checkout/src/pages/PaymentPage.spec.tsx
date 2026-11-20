@@ -43,6 +43,7 @@ const mockOrder: OrderResponse = {
   discountAmount: 0,
   voucherCode: null,
   total: 4929000,
+  shippingFee: 0,
   items: [
     {
       skuId: "sku-1",
@@ -164,6 +165,28 @@ describe("PaymentPage Integration", () => {
       expect(
         screen.queryByRole("button", { name: /Khách đã trả/i }),
       ).not.toBeInTheDocument();
+      expect(screen.getByTestId("payment-shipping-fee")).toHaveTextContent(
+        "Miễn phí",
+      );
+    });
+  });
+
+  it("renders exact shipping fee when order has shippingFee > 0", async () => {
+    vi.mocked(checkoutService.getOrder).mockResolvedValueOnce({
+      ...mockOrder,
+      shippingFee: 29000,
+      total: 4958000,
+    });
+    vi.mocked(checkoutService.getOrderPayments).mockResolvedValueOnce(
+      mockPayments,
+    );
+
+    renderWithProviders(<PaymentPage />);
+
+    await waitFor(() => {
+      const shippingEl = screen.getByTestId("payment-shipping-fee");
+      expect(shippingEl).toBeInTheDocument();
+      expect(shippingEl).toHaveTextContent(/29\.000/);
     });
   });
 

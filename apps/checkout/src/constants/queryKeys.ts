@@ -13,5 +13,7 @@ export const queryKeys = {
     wards: sharedKeys.locations.wards,
     order: sharedKeys.orders.detail,
     payments: sharedKeys.orders.payments,
+    shippingFee: (addressId?: string | null, wardCode?: string | null) =>
+      ["checkout", "shipping-fee", addressId ?? "", wardCode ?? ""] as const,
   },
 } as const;

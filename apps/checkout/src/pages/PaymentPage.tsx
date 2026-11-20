@@ -312,8 +312,15 @@ export function PaymentPage() {
               )}
               <div className="flex justify-between items-baseline">
                 <dt className="text-muted">Vận chuyển</dt>
-                <dd className="m-0 font-mono font-semibold text-ok">
-                  Miễn phí
+                <dd
+                  data-testid="payment-shipping-fee"
+                  className={`m-0 font-mono font-semibold ${
+                    (order.shippingFee ?? 0) > 0 ? "text-ink" : "text-ok"
+                  }`}
+                >
+                  {(order.shippingFee ?? 0) > 0
+                    ? formatCurrency(order.shippingFee)
+                    : "Miễn phí"}
                 </dd>
               </div>
               <div className="flex justify-between items-baseline border-t border-line pt-3.5">
