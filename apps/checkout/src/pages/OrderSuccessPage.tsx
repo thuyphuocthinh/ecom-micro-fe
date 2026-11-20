@@ -139,7 +139,7 @@ export function OrderSuccessPage() {
               ))}
             </ul>
 
-            {order.discountAmount > 0 && (
+            {(order.discountAmount > 0 || (order.shippingFee ?? 0) > 0) && (
               <dl className="m-0 flex flex-col gap-2 border-t border-line pt-3.5 text-sm">
                 <div className="flex justify-between items-baseline">
                   <dt className="text-muted">Tạm tính</dt>
@@ -147,15 +147,28 @@ export function OrderSuccessPage() {
                     {formatCurrency(order.subtotal)}
                   </dd>
                 </div>
-                <div className="flex justify-between items-baseline">
-                  <dt className="text-muted">
-                    Mã giảm giá
-                    {order.voucherCode ? ` (${order.voucherCode})` : ""}
-                  </dt>
-                  <dd className="m-0 font-mono font-semibold text-ok">
-                    −{formatCurrency(order.discountAmount)}
-                  </dd>
-                </div>
+                {order.discountAmount > 0 && (
+                  <div className="flex justify-between items-baseline">
+                    <dt className="text-muted">
+                      Mã giảm giá
+                      {order.voucherCode ? ` (${order.voucherCode})` : ""}
+                    </dt>
+                    <dd className="m-0 font-mono font-semibold text-ok">
+                      −{formatCurrency(order.discountAmount)}
+                    </dd>
+                  </div>
+                )}
+                {(order.shippingFee ?? 0) > 0 && (
+                  <div className="flex justify-between items-baseline">
+                    <dt className="text-muted">Phí vận chuyển</dt>
+                    <dd
+                      data-testid="order-success-shipping-fee"
+                      className="m-0 font-mono font-semibold text-ink"
+                    >
+                      {formatCurrency(order.shippingFee)}
+                    </dd>
+                  </div>
+                )}
               </dl>
             )}
 

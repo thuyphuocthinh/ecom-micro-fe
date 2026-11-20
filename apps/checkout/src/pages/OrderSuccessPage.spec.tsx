@@ -199,5 +199,30 @@ describe("OrderSuccessPage Integration", () => {
       expect(screen.queryByText(/Mã giảm giá/)).not.toBeInTheDocument();
       expect(screen.queryByText("Tạm tính")).not.toBeInTheDocument();
     });
+
+    it("renders shipping fee line when order has shipping fee", async () => {
+      vi.mocked(checkoutService.getOrder).mockResolvedValueOnce({
+        ...mockOnlineOrder,
+        subtotal: 1062000,
+        discountAmount: 100000,
+        voucherCode: "SALE10",
+        shippingFee: 15501,
+        total: 977501,
+      });
+
+      renderWithProviders(<OrderSuccessPage />);
+
+      await screen.findByText("Đã thanh toán");
+      expect(screen.getByText("Tạm tính")).toBeInTheDocument();
+      expect(screen.getByText("1.062.000 ₫")).toBeInTheDocument();
+      expect(screen.getByText("Mã giảm giá (SALE10)")).toBeInTheDocument();
+      expect(screen.getByText("−100.000 ₫")).toBeInTheDocument();
+      expect(screen.getByText("Phí vận chuyển")).toBeInTheDocument();
+      expect(
+        screen.getByTestId("order-success-shipping-fee"),
+      ).toHaveTextContent("15.501 ₫");
+      const paid = screen.getByText("Đã thanh toán");
+      expect(paid.nextElementSibling).toHaveTextContent("977.501 ₫");
+    });
   });
 });
