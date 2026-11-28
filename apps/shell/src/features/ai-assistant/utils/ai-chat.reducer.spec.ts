@@ -56,4 +56,35 @@ describe("aiChatReducer", () => {
     expect(assistant.content).toBe("Đơn của bạn:");
     expect(assistant.checkoutDraft?.estimatedTotal).toBe(300000);
   });
+
+  it("handles standalone and post-delta TEXT_REPLACED without duplicating text", () => {
+    let state = aiChatReducer(createInitialChatState(false), {
+      type: "START_TURN",
+      prompt: "Chào",
+      userMsgId: "u-1",
+      assistantMsgId: "a-1",
+    });
+
+    state = aiChatReducer(state, {
+      type: "STREAM_EVENT",
+      event: {
+        type: AI_STREAM_EVENTS.TEXT_REPLACED,
+        text: "Xin chào từ Agents/core!",
+      },
+    });
+    expect(state.messages[2].content).toBe("Xin chào từ Agents/core!");
+
+    state = aiChatReducer(state, {
+      type: "STREAM_EVENT",
+      event: { type: AI_STREAM_EVENTS.TEXT_DELTA, delta: " Thêm" },
+    });
+    state = aiChatReducer(state, {
+      type: "STREAM_EVENT",
+      event: {
+        type: AI_STREAM_EVENTS.TEXT_REPLACED,
+        text: "Bản chốt hoàn chỉnh.",
+      },
+    });
+    expect(state.messages[2].content).toBe("Bản chốt hoàn chỉnh.");
+  });
 });

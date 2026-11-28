@@ -6,6 +6,8 @@ import {
   AI_SSE_HEADERS,
   AI_STREAM_EVENTS,
   AI_TOOL_NAMES,
+  AI_UI_COPY,
+  AI_UPSTREAM_ERROR_PREFIX,
   AI_UPSTREAM_EVENTS,
 } from "@/features/ai-assistant/constants/ai-assistant.constants.ts";
 
@@ -92,5 +94,45 @@ describe("aiAssistantService", () => {
         query: { sessionId: "sess-1", messageId: "msg-9" },
       }),
     );
+  });
+
+  it("maps valid data-reply, upstream error prefix, and ignores empty data-reply", async () => {
+    vi.spyOn(api, "postStream").mockImplementation(async (_path, options) => {
+      options.onMessage("message", {
+        type: AI_UPSTREAM_EVENTS.DATA_REPLY,
+        data: { messageId: "msg-1", text: "Mình đã tìm thấy 3 mẫu áo." },
+      });
+      options.onMessage("message", {
+        type: AI_UPSTREAM_EVENTS.DATA_REPLY,
+        data: {
+          messageId: "msg-2",
+          text: `${AI_UPSTREAM_ERROR_PREFIX}: OpenAI 429 insufficient credits`,
+        },
+      });
+      options.onMessage("message", {
+        type: AI_UPSTREAM_EVENTS.DATA_REPLY,
+        data: { messageId: "msg-3", text: "   " },
+      });
+      options.onMessage("message", {
+        type: AI_UPSTREAM_EVENTS.DATA_REPLY,
+      });
+    });
+
+    const events: unknown[] = [];
+    await aiAssistantService.sendMessageStream(
+      { prompt: "Tìm áo", isAuthenticated: false },
+      { onEvent: (evt) => events.push(evt) },
+    );
+
+    expect(events).toEqual([
+      {
+        type: AI_STREAM_EVENTS.TEXT_REPLACED,
+        text: "Mình đã tìm thấy 3 mẫu áo.",
+      },
+      {
+        type: AI_STREAM_EVENTS.STREAM_ERROR,
+        message: AI_UI_COPY.DEFAULT_ERROR,
+      },
+    ]);
   });
 });

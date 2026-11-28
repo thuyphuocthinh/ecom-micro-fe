@@ -48,6 +48,7 @@ export interface AiChatSendParams {
 export type AiStreamEvent =
   | { type: typeof AI_STREAM_EVENTS.MESSAGE_STARTED; messageId: string }
   | { type: typeof AI_STREAM_EVENTS.TEXT_DELTA; delta: string }
+  | { type: typeof AI_STREAM_EVENTS.TEXT_REPLACED; text: string }
   | { type: typeof AI_STREAM_EVENTS.TOOL_STARTED; toolName: string }
   | {
       type: typeof AI_STREAM_EVENTS.TOOL_FINISHED;

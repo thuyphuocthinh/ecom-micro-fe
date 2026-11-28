@@ -3,6 +3,8 @@ import {
   AI_CHAT_ROUTES,
   AI_SSE_HEADERS,
   AI_STREAM_EVENTS,
+  AI_UI_COPY,
+  AI_UPSTREAM_ERROR_PREFIX,
   AI_UPSTREAM_EVENTS,
 } from "@/features/ai-assistant/constants/ai-assistant.constants.ts";
 import type {
@@ -11,6 +13,33 @@ import type {
 } from "@/features/ai-assistant/types/ai-chat.types.ts";
 
 type UpstreamRecord = Record<string, unknown>;
+
+/**
+ * Chuyển frame `data-reply` từ Agents/core sang domain event của UI:
+ * - Bỏ qua nếu text rỗng để không xóa mất delta đã stream trước đó.
+ * - Map text bắt đầu bằng `AI_UPSTREAM_ERROR_PREFIX` sang thông báo lỗi thân thiện.
+ */
+function mapDataReplyEvent(evt: UpstreamRecord): AiStreamEvent | null {
+  const payload =
+    evt.data && typeof evt.data === "object"
+      ? (evt.data as UpstreamRecord)
+      : null;
+  const text = typeof payload?.text === "string" ? payload.text : null;
+
+  if (!text || text.trim().length === 0) {
+    return null;
+  }
+  if (text.trimStart().startsWith(AI_UPSTREAM_ERROR_PREFIX)) {
+    return {
+      type: AI_STREAM_EVENTS.STREAM_ERROR,
+      message: AI_UI_COPY.DEFAULT_ERROR,
+    };
+  }
+  return {
+    type: AI_STREAM_EVENTS.TEXT_REPLACED,
+    text,
+  };
+}
 
 const EVENT_MAPPERS: Record<
   string,
@@ -24,6 +53,7 @@ const EVENT_MAPPERS: Record<
     typeof evt.delta === "string"
       ? { type: AI_STREAM_EVENTS.TEXT_DELTA, delta: evt.delta }
       : null,
+  [AI_UPSTREAM_EVENTS.DATA_REPLY]: mapDataReplyEvent,
   [AI_UPSTREAM_EVENTS.TOOL_INPUT]: (evt) =>
     typeof evt.toolName === "string"
       ? { type: AI_STREAM_EVENTS.TOOL_STARTED, toolName: evt.toolName }

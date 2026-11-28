@@ -80,6 +80,14 @@ function reduceStreamEvent(
           content: m.content + event.delta,
         })),
       };
+    case AI_STREAM_EVENTS.TEXT_REPLACED:
+      return {
+        ...state,
+        messages: patchActiveAssistant(state, (m) => ({
+          ...m,
+          content: event.text,
+        })),
+      };
     case AI_STREAM_EVENTS.TOOL_FINISHED: {
       const card = parseToolUiCard(event.toolName, event.output);
       if (!card) return state;

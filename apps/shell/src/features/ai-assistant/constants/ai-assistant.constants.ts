@@ -13,15 +13,19 @@ export const AI_SSE_HEADERS = {
 export const AI_UPSTREAM_EVENTS = {
   START: "start",
   TEXT_DELTA: "text-delta",
+  DATA_REPLY: "data-reply",
   TOOL_INPUT: "tool-input-available",
   TOOL_OUTPUT: "tool-output-available",
   ERROR: "error",
 } as const;
 
+export const AI_UPSTREAM_ERROR_PREFIX = "⚠️ Lỗi";
+
 /** Domain event nội bộ UI layer */
 export const AI_STREAM_EVENTS = {
   MESSAGE_STARTED: "message-started",
   TEXT_DELTA: "text-delta",
+  TEXT_REPLACED: "text-replaced",
   TOOL_STARTED: "tool-started",
   TOOL_FINISHED: "tool-finished",
   STREAM_ERROR: "stream-error",
