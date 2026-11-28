@@ -11,6 +11,7 @@ export const queryKeys = {
     addresses: sharedKeys.addresses.list,
   },
   cart: sharedKeys.cart,
+  ai: sharedKeys.ai,
   locations: sharedKeys.locations,
   orders: sharedKeys.orders,
   catalog: {

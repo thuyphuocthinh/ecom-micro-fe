@@ -49,6 +49,7 @@ export default defineConfig(({ mode }) => {
           "react-dom": { singleton: true, requiredVersion: REACT_RANGE },
           "react-router": { singleton: true },
           "@tanstack/react-query": { singleton: true },
+          sonner: { singleton: true },
           // One login for every app: the same copy of the API client holds the token
           "@ecom/api": { singleton: true, requiredVersion: false },
           "@ecom/ui": { singleton: true, requiredVersion: false },

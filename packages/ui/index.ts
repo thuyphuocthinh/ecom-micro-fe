@@ -8,6 +8,7 @@ export * from "./src/SkipLink";
 export * from "./src/Spinner";
 export * from "./src/Tag";
 export * from "./src/TextField";
+export * from "./src/Textarea";
 export * from "./src/Dropdown";
 export * from "./src/SearchInput";
 export * from "./src/DropdownMenu";

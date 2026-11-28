@@ -9,6 +9,7 @@ export const USER_QUERY_ROOTS: readonly string[] = [
   "cart",
   "orders",
   "checkout",
+  "ai",
 ];
 
 /** Forgets what belongs to the person who just left (logout, expired or ended elsewhere), and only that. */

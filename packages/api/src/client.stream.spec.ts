@@ -282,3 +282,68 @@ describe("api.stream and an expired token (AC-4)", () => {
     expect(expired).toHaveBeenCalled();
   });
 });
+
+describe("api.postStream sends POST body, reads headers, and renews token (AC-25)", () => {
+  it("sends JSON body via POST and surfaces response headers", async () => {
+    const session = createSession();
+    session.set({ accessToken: "tok-a", refreshToken: "R" });
+    const { api, calls } = setup(() => {
+      return new Response(
+        bodyOf(['data: {"type":"text-delta","delta":"Chào"}\n\n']),
+        {
+          status: 200,
+          headers: {
+            "Content-Type": "text/event-stream",
+            "x-playground-session": "sess-123",
+          },
+        },
+      );
+    }, session);
+    const { messages, onMessage } = collect();
+    let capturedSession: string | null = null;
+
+    await api.postStream("/ai/chat", {
+      body: { prompt: "Tìm áo" },
+      onResponseHeaders: (headers) => {
+        capturedSession = headers.get("x-playground-session");
+      },
+      onMessage,
+    });
+
+    expect(calls).toHaveLength(1);
+    expect(calls[0].method).toBe("POST");
+    expect(calls[0].url).toBe("/api/v1/ai/chat");
+    expect(calls[0].body).toEqual({ prompt: "Tìm áo" });
+    expect(capturedSession).toBe("sess-123");
+    expect(messages).toEqual([
+      ["message", { type: "text-delta", delta: "Chào" }],
+    ]);
+  });
+
+  it("renews token once on AUTH-002 and retries POST stream", async () => {
+    const session = createSession();
+    session.set({ accessToken: "old", refreshToken: "R1" });
+    const { api, calls } = setup((call) => {
+      if (isRefresh(call))
+        return success({ accessToken: "new", refreshToken: "R2" });
+      return call.headers.Authorization === "Bearer new"
+        ? streamOf('data: {"type":"text-delta","delta":"OK"}\n\n')
+        : failure(401, "AUTH-002", "Token expired");
+    }, session);
+    const { messages, onMessage } = collect();
+
+    await api.postStream("/ai/chat", {
+      body: { prompt: "Xin chào" },
+      onMessage,
+    });
+
+    expect(calls.map((c) => `${c.method} ${c.url}`)).toEqual([
+      "POST /api/v1/ai/chat",
+      "POST /api/v1/auth/refresh",
+      "POST /api/v1/ai/chat",
+    ]);
+    expect(messages).toEqual([
+      ["message", { type: "text-delta", delta: "OK" }],
+    ]);
+  });
+});

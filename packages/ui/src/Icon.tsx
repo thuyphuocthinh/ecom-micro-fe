@@ -28,7 +28,11 @@ export type IconName =
   | "qr-code"
   | "star"
   | "shield-check"
-  | "rotate-ccw";
+  | "rotate-ccw"
+  | "bot"
+  | "square-pen"
+  | "send"
+  | "chevron-right";
 
 export interface IconProps extends ComponentProps<"svg"> {
   name: IconName;
@@ -207,6 +211,27 @@ const iconPaths: Record<IconName, () => ReactNode> = {
       <path d="M3 3v5h5" />
     </>
   ),
+  bot: () => (
+    <>
+      <path d="M12 3v2m0 0a7 7 0 0 1 7 7v3a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4v-3a7 7 0 0 1 7-7Z" />
+      <circle cx="9.5" cy="12" r="1" fill="currentColor" stroke="none" />
+      <circle cx="14.5" cy="12" r="1" fill="currentColor" stroke="none" />
+      <path d="M9.5 15.2c.7.6 1.5.8 2.5.8s1.8-.2 2.5-.8" />
+    </>
+  ),
+  "square-pen": () => (
+    <>
+      <path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+      <path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z" />
+    </>
+  ),
+  send: () => (
+    <>
+      <path d="m22 2-7 20-4-9-9-4Z" />
+      <path d="M22 2 11 13" />
+    </>
+  ),
+  "chevron-right": () => <path d="m9 18 6-6-6-6" />,
 };
 
 export function Icon({

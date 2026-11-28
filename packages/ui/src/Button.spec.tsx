@@ -174,3 +174,32 @@ describe("Spinner (AC-8)", () => {
     expect(ring.className).toContain("motion-safe:animate-spin");
   });
 });
+
+describe("Button size icon (AC-15)", () => {
+  it("supports icon-sm, icon, and icon-lg with shape, align, and wrap variants", () => {
+    const { rerender } = render(<Button size="icon" aria-label="Gửi" />);
+    expect(screen.getByRole("button", { name: "Gửi" }).className).toContain(
+      "size-11",
+    );
+
+    rerender(<Button size="icon-sm" aria-label="Đóng" />);
+    expect(screen.getByRole("button", { name: "Đóng" }).className).toContain(
+      "size-8",
+    );
+
+    rerender(
+      <Button
+        size="icon-lg"
+        shape="pill"
+        align="between"
+        wrap
+        aria-label="Mở"
+      />,
+    );
+    const classes = screen.getByRole("button", { name: "Mở" }).className;
+    expect(classes).toContain("size-14");
+    expect(classes).toContain("rounded-full");
+    expect(classes).toContain("justify-between");
+    expect(classes).toContain("whitespace-normal");
+  });
+});

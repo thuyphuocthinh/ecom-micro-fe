@@ -45,6 +45,21 @@ describe("Icon component", () => {
     expect(screen.getByTestId("rotate-icon")).toBeInTheDocument();
   });
 
+  it("renders assistant icons (bot, square-pen, send, chevron-right)", () => {
+    render(
+      <>
+        <Icon name="bot" data-testid="bot-icon" />
+        <Icon name="square-pen" data-testid="pen-icon" />
+        <Icon name="send" data-testid="send-icon" />
+        <Icon name="chevron-right" data-testid="chev-icon" />
+      </>,
+    );
+    expect(screen.getByTestId("bot-icon")).toBeInTheDocument();
+    expect(screen.getByTestId("pen-icon")).toBeInTheDocument();
+    expect(screen.getByTestId("send-icon")).toBeInTheDocument();
+    expect(screen.getByTestId("chev-icon")).toBeInTheDocument();
+  });
+
   it("returns null for non-existent icon", () => {
     // @ts-expect-error Testing invalid icon name
     const { container } = render(<Icon name="non_existent" />);

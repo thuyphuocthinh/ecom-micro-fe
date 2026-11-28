@@ -116,6 +116,17 @@ export const MESSAGES: Record<string, string> = {
   "VOU-006":
     "Đơn này đã dùng một mã giảm giá khác. Hãy tải lại trang rồi thử lại.",
   "VOU-007": `Mã giảm giá tạm thời chưa dùng được. ${SOON}`,
+
+  // AI Assistant
+  "AI-001": "Trợ lý mua sắm hiện đang bảo trì. Hãy thử lại sau ít phút.",
+  "AI-002": `Trợ lý mua sắm tạm thời chưa phản hồi được. ${SOON}`,
+  "AI-003": "Trợ lý chưa xử lý được yêu cầu vừa rồi. Bạn hãy thử hỏi lại nhé.",
+  "AI-004": "Không thể gửi yêu cầu cho trợ lý lúc này.",
+  "AI-005": "Phiên trợ lý đã hết hạn, hãy bắt đầu cuộc trò chuyện mới.",
+  "AI-006": "Bạn không có quyền thực hiện thao tác này với trợ lý.",
+  "AI-007": "Yêu cầu trợ lý chưa được hỗ trợ.",
+  "AI-008":
+    "Cuộc trò chuyện này không thuộc tài khoản của bạn. Hãy mở phiên mới.",
 };
 
 /** Why a voucher cannot be used now (VOU-002), as `errors.reason` says. */

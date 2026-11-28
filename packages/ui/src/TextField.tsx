@@ -11,8 +11,10 @@ export interface TextFieldProps extends ComponentProps<"input"> {
   adornment?: ReactNode;
 }
 
-export const INPUT_CLASSES =
-  "w-full min-h-[46px] px-3.5 rounded-control border border-field-border bg-white text-[15px] leading-tight font-normal text-ink transition-colors placeholder:text-placeholder hover:border-ink-2 focus-visible:outline-none focus-visible:border-brand focus-visible:ring-3 focus-visible:ring-brand/25 aria-invalid:border-err";
+export const FIELD_CONTROL_CLASSES =
+  "w-full px-3.5 rounded-control border border-field-border bg-white font-normal text-ink transition-colors placeholder:text-placeholder hover:border-ink-2 focus-visible:outline-none focus-visible:border-brand focus-visible:ring-3 focus-visible:ring-brand/25 aria-invalid:border-err";
+
+export const INPUT_CLASSES = `${FIELD_CONTROL_CLASSES} min-h-[46px] text-[15px] leading-tight`;
 
 /**
  * A labelled input. Works with React Hook Form: `<TextField label="Email" {...register("email")} />`

@@ -1,9 +1,15 @@
-import { Suspense } from "react";
+import { lazy, Suspense } from "react";
 import { Outlet } from "react-router";
 import { SkipLink, Spinner, ErrorBoundary } from "@ecom/ui";
 import { Header } from "@/components/Header.tsx";
 import { Footer } from "@/components/Footer.tsx";
 import { usePrefetchRemotes } from "@/hooks/common/usePrefetchRemotes.ts";
+
+const AiAssistantWidget = lazy(() =>
+  import("@/features/ai-assistant/components/AiAssistantWidget.tsx").then(
+    (m) => ({ default: m.AiAssistantWidget }),
+  ),
+);
 
 function PageFallback() {
   return (
@@ -33,6 +39,9 @@ export function StoreLayout() {
         </ErrorBoundary>
       </main>
       <Footer />
+      <Suspense fallback={null}>
+        <AiAssistantWidget />
+      </Suspense>
     </div>
   );
 }

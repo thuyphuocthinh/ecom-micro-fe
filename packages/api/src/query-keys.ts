@@ -61,4 +61,9 @@ export const queryKeys = {
     all: ["user"] as const,
     me: () => [...queryKeys.user.all, "me"] as const,
   },
+  ai: {
+    all: ["ai"] as const,
+    history: (sessionId: string) =>
+      [...queryKeys.ai.all, "history", sessionId] as const,
+  },
 } as const;

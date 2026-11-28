@@ -1,0 +1,87 @@
+import { Button, Icon, Tooltip } from "@ecom/ui";
+import type { AiChatMessage } from "../types/ai-chat.types.ts";
+import { AiCheckoutDraftCard } from "./AiCheckoutDraftCard.tsx";
+import { AiProductCard } from "./AiProductCard.tsx";
+import { AiStarterOptions } from "./AiStarterOptions.tsx";
+
+export interface AiMessageBubbleProps {
+  message: AiChatMessage;
+  isSignedIn: boolean;
+  isLast: boolean;
+  isStreaming: boolean;
+  onSelectStarter: (prompt: string) => void;
+  onRetryReset: () => void;
+}
+
+export function AiMessageBubble({
+  message,
+  isSignedIn,
+  isLast,
+  isStreaming,
+  onSelectStarter,
+  onRetryReset,
+}: AiMessageBubbleProps) {
+  if (message.role === "user") {
+    return (
+      <div className="flex justify-end">
+        <div className="max-w-[85%] rounded-card rounded-br-xs px-3.5 py-2.5 bg-brand text-white text-[13.5px] leading-relaxed shadow-xs whitespace-pre-line">
+          {message.content}
+        </div>
+      </div>
+    );
+  }
+
+  if (message.errorMessage) {
+    return (
+      <div className="flex justify-start">
+        <div className="max-w-[90%] rounded-card p-3.5 bg-err-tint border border-err/25 text-err text-xs flex items-center justify-between gap-3">
+          <div className="space-y-1 min-w-0">
+            <div className="font-bold">Chưa gửi được tin nhắn</div>
+            <p className="leading-relaxed">{message.errorMessage}</p>
+          </div>
+          <Tooltip content="Thử lại" side="left">
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              shape="pill"
+              onClick={onRetryReset}
+              aria-label="Thử lại"
+              className="shrink-0"
+            >
+              <Icon name="rotate-ccw" size={16} className="text-err" />
+            </Button>
+          </Tooltip>
+        </div>
+      </div>
+    );
+  }
+
+  const hasVisibleBody =
+    Boolean(message.content) ||
+    Boolean(message.productCards?.length) ||
+    Boolean(message.checkoutDraft);
+
+  if (!hasVisibleBody) return null;
+
+  return (
+    <div className="space-y-2.5">
+      <div className="flex justify-start">
+        <div className="max-w-[90%] rounded-card rounded-tl-xs px-3.5 py-2.5 bg-card border border-line text-ink text-[13.5px] leading-relaxed shadow-xs">
+          {message.content && (
+            <p className="whitespace-pre-line">{message.content}</p>
+          )}
+          {message.productCards?.map((product) => (
+            <AiProductCard key={product.id} product={product} />
+          ))}
+          {message.checkoutDraft && (
+            <AiCheckoutDraftCard draft={message.checkoutDraft} />
+          )}
+        </div>
+      </div>
+
+      {message.showStarters && isLast && !isStreaming && (
+        <AiStarterOptions isSignedIn={isSignedIn} onSelect={onSelectStarter} />
+      )}
+    </div>
+  );
+}

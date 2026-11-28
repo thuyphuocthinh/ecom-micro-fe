@@ -8,6 +8,7 @@ export {
   type ApiClient,
   type ApiClientConfig,
   type StreamOptions,
+  type PostStreamOptions,
 } from "./client";
 export {
   session,

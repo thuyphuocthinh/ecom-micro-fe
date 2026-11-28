@@ -11,6 +11,7 @@ function filledClient() {
   queryClient.setQueryData(["orders", "list", {}], []);
   queryClient.setQueryData(["orders", "detail", "o1"], {});
   queryClient.setQueryData(["checkout", "order", "o1"], {});
+  queryClient.setQueryData(["ai", "history", "s1"], []);
   // What is the same for everybody
   queryClient.setQueryData(["catalog", "categories"], [{ id: "c1" }]);
   queryClient.setQueryData(["catalog", "bestsellers", 8], []);
@@ -33,6 +34,7 @@ describe("clearUserData (AC-5)", () => {
       ["orders", "list", {}],
       ["orders", "detail", "o1"],
       ["checkout", "order", "o1"],
+      ["ai", "history", "s1"],
     ]) {
       expect(queryClient.getQueryData(key)).toBeUndefined();
     }
@@ -52,12 +54,13 @@ describe("clearUserData (AC-5)", () => {
     expect(queryClient.getQueryData(["locations", "provinces"])).toEqual([]);
   });
 
-  it("removes only these four roots, so a new root is public until it is added on purpose", () => {
+  it("removes only the user-owned roots including ai, so public data stays cached", () => {
     expect([...USER_QUERY_ROOTS]).toEqual([
       "user",
       "cart",
       "orders",
       "checkout",
+      "ai",
     ]);
   });
 

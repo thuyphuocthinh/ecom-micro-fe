@@ -40,8 +40,14 @@ export interface StreamOptions {
   query?: Record<string, unknown>;
   /** Stops the stream. Cancelling is not a failure: `stream` just returns. */
   signal?: AbortSignal;
+  /** Called with response headers once the stream opens (e.g. `x-playground-session`). */
+  onResponseHeaders?: (headers: Headers) => void;
   /** Called for every message of the stream with its name (`status`, `ping`...) and its data read as JSON. */
   onMessage: (event: string, data: unknown) => void;
+}
+
+export interface PostStreamOptions extends StreamOptions {
+  body?: unknown;
 }
 
 /** The same sentence is reported once in this many milliseconds (five calls failing together show one message). */
@@ -325,12 +331,20 @@ export function createApiClient(config: ApiClientConfig = {}) {
    * `api.onError`: a stream is an extra on top of normal calls, and the caller decides what a failure
    * means (try again, or ask now and then instead). A message whose data is not JSON is skipped.
    */
-  async function stream(path: string, options: StreamOptions): Promise<void> {
+  async function openSseStream(
+    method: "get" | "post",
+    path: string,
+    options: PostStreamOptions,
+  ): Promise<void> {
     const url = buildUrl(path, options);
-    const asked = { signal: options.signal, accept: "text/event-stream" };
+    const asked: UntypedOptions = {
+      body: method === "post" ? options.body : undefined,
+      signal: options.signal,
+      accept: "text/event-stream",
+    };
 
     try {
-      let response = await send("get", url, asked, session.getAccessToken());
+      let response = await send(method, url, asked, session.getAccessToken());
       let failure = response.ok ? null : await errorOf(response);
       if (
         failure &&
@@ -338,7 +352,7 @@ export function createApiClient(config: ApiClientConfig = {}) {
         isTokenExpired(failure.code, failure.message)
       ) {
         if (!(await renewOnce())) throw failure;
-        response = await send("get", url, asked, session.getAccessToken());
+        response = await send(method, url, asked, session.getAccessToken());
         failure = response.ok ? null : await errorOf(response);
       }
       if (failure) throw failure;
@@ -349,6 +363,8 @@ export function createApiClient(config: ApiClientConfig = {}) {
           message: "The server answered a stream with no body",
         });
       }
+
+      options.onResponseHeaders?.(response.headers);
 
       for await (const message of readEventStream(response.body)) {
         let data: unknown;
@@ -375,6 +391,16 @@ export function createApiClient(config: ApiClientConfig = {}) {
     }
   }
 
+  /** Opens a GET SSE stream (used for live order status and stream reconnect). */
+  function stream(path: string, options: StreamOptions): Promise<void> {
+    return openSseStream("get", path, options);
+  }
+
+  /** Opens a POST SSE stream (used for AI chat streaming with request body). */
+  function postStream(path: string, options: PostStreamOptions): Promise<void> {
+    return openSseStream("post", path, options);
+  }
+
   function call<M extends HttpMethod>(method: M) {
     return <P extends ApiPath<M>>(
       path: P,
@@ -389,8 +415,10 @@ export function createApiClient(config: ApiClientConfig = {}) {
     put: call("put"),
     patch: call("patch"),
     delete: call("delete"),
-    /** Opens a server-sent-events stream (see `stream` above). Not in the typed schema: the path is a plain string. */
+    /** Opens a GET server-sent-events stream (see `stream` above). Not in the typed schema: the path is a plain string. */
     stream,
+    /** Opens a POST server-sent-events stream with a JSON body. Not in the typed schema: the path is a plain string. */
+    postStream,
     /** Every failed call of every app comes here (one listener, usually the shell's toast). Returns a function that stops listening. */
     onError,
   };
