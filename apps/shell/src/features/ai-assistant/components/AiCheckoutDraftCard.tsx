@@ -5,9 +5,13 @@ import type { AiCheckoutDraftData } from "../types/ai-chat.types.ts";
 
 export interface AiCheckoutDraftCardProps {
   draft: AiCheckoutDraftData;
+  onNavigate?: () => void;
 }
 
-export function AiCheckoutDraftCard({ draft }: AiCheckoutDraftCardProps) {
+export function AiCheckoutDraftCard({
+  draft,
+  onNavigate,
+}: AiCheckoutDraftCardProps) {
   return (
     <div className="mt-2.5 bg-canvas border border-line rounded-card p-3 space-y-2.5">
       <div className="flex items-center justify-between gap-2 pb-2 border-b border-line">
@@ -78,6 +82,7 @@ export function AiCheckoutDraftCard({ draft }: AiCheckoutDraftCardProps) {
 
       <Link
         to="/checkout"
+        onClick={onNavigate}
         className={`${buttonClasses({ variant: "primary", size: "sm" })} w-full`}
       >
         Đi tới trang Thanh toán →

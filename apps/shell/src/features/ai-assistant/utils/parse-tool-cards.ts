@@ -31,6 +31,19 @@ function parseJsonPayload(output: unknown): Record<string, unknown> | null {
     : null;
 }
 
+function toSafeImageUrl(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  if (
+    trimmed.startsWith("https://") ||
+    trimmed.startsWith("http://") ||
+    (trimmed.startsWith("/") && !trimmed.startsWith("//"))
+  ) {
+    return trimmed;
+  }
+  return null;
+}
+
 function toProductCard(raw: unknown): AiProductCardData | null {
   if (!raw || typeof raw !== "object") return null;
   const item = raw as Record<string, unknown>;
@@ -48,6 +61,7 @@ function toProductCard(raw: unknown): AiProductCardData | null {
     name: item.name,
     categoryName:
       typeof item.categoryName === "string" ? item.categoryName : "Sản phẩm",
+    thumbnailUrl: toSafeImageUrl(item.thumbnailUrl),
     minPrice: item.minPrice,
     discountPercent:
       typeof item.discountPercent === "number" ? item.discountPercent : 0,

@@ -13,6 +13,8 @@ describe("parseToolUiCard", () => {
         slug: `sp-${i}`,
         name: `Sản phẩm ${i}`,
         categoryName: "Áo",
+        thumbnailUrl:
+          i === 1 ? "https://cdn.example.com/p-1.jpg" : "javascript:alert(1)",
         minPrice: 100000 * i,
         discountPercent: 10,
         inStock: true,
@@ -24,8 +26,10 @@ describe("parseToolUiCard", () => {
     expect(result?.productCards?.[0]).toMatchObject({
       id: "p-1",
       slug: "sp-1",
+      thumbnailUrl: "https://cdn.example.com/p-1.jpg",
       minPrice: 100000,
     });
+    expect(result?.productCards?.[1]?.thumbnailUrl).toBeNull();
   });
 
   it("extracts checkout draft card from prepare_checkout_draft", () => {

@@ -5,6 +5,7 @@ export interface AiProductCardData {
   slug: string;
   name: string;
   categoryName: string;
+  thumbnailUrl: string | null;
   minPrice: number;
   discountPercent: number;
   inStock: boolean;

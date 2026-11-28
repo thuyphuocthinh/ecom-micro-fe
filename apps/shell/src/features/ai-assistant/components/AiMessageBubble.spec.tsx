@@ -42,4 +42,67 @@ describe("AiMessageBubble", () => {
     await userEvent.click(retryButton);
     expect(onRetryReset).toHaveBeenCalledTimes(1);
   });
+
+  it("renders markdown tables, product thumbnail, and triggers onNavigate when clicking card CTAs", async () => {
+    const onNavigate = vi.fn();
+
+    render(
+      <MemoryRouter>
+        <AiMessageBubble
+          message={{
+            id: "a-2",
+            role: "assistant",
+            content: "| Tên | Giá |\n| --- | --- |\n| Áo Polo | 199.000đ |",
+            productCards: [
+              {
+                id: "p-1",
+                slug: "ao-polo",
+                name: "Áo Polo",
+                categoryName: "Áo",
+                thumbnailUrl: "https://cdn.example.com/polo.jpg",
+                minPrice: 199000,
+                discountPercent: 0,
+                inStock: true,
+              },
+            ],
+            checkoutDraft: {
+              items: [
+                {
+                  skuId: "sku-1",
+                  productName: "Áo Polo",
+                  skuAttributes: "Đen / M",
+                  quantity: 1,
+                  unitPrice: 199000,
+                  lineTotal: 199000,
+                },
+              ],
+              subtotal: 199000,
+              discountAmount: 0,
+              estimatedTotal: 199000,
+              warnings: [],
+            },
+          }}
+          isSignedIn
+          isLast={false}
+          isStreaming={false}
+          onSelectStarter={vi.fn()}
+          onRetryReset={vi.fn()}
+          onNavigate={onNavigate}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole("table")).toBeInTheDocument();
+    const productImg = screen.getByRole("img", { name: "Áo Polo" });
+    expect(productImg).toHaveAttribute(
+      "src",
+      "https://cdn.example.com/polo.jpg",
+    );
+
+    await userEvent.click(screen.getByRole("link", { name: "Xem chi tiết" }));
+    await userEvent.click(
+      screen.getByRole("link", { name: "Đi tới trang Thanh toán →" }),
+    );
+    expect(onNavigate).toHaveBeenCalledTimes(2);
+  });
 });

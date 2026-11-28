@@ -28,6 +28,7 @@ export function AiAssistantWidget() {
           onSend={chat.sendMessage}
           onReset={chat.resetChat}
           onClose={() => setIsOpen(false)}
+          onNavigate={() => setIsOpen(false)}
         />
       )}
 

@@ -1,6 +1,8 @@
 import { Button, Icon, Tooltip } from "@ecom/ui";
+import { useSmoothStreamedText } from "../hooks/useSmoothStreamedText.ts";
 import type { AiChatMessage } from "../types/ai-chat.types.ts";
 import { AiCheckoutDraftCard } from "./AiCheckoutDraftCard.tsx";
+import { AiMarkdownContent } from "./AiMarkdownContent.tsx";
 import { AiProductCard } from "./AiProductCard.tsx";
 import { AiStarterOptions } from "./AiStarterOptions.tsx";
 
@@ -11,6 +13,7 @@ export interface AiMessageBubbleProps {
   isStreaming: boolean;
   onSelectStarter: (prompt: string) => void;
   onRetryReset: () => void;
+  onNavigate?: () => void;
 }
 
 export function AiMessageBubble({
@@ -20,7 +23,12 @@ export function AiMessageBubble({
   isStreaming,
   onSelectStarter,
   onRetryReset,
+  onNavigate,
 }: AiMessageBubbleProps) {
+  const renderedContent = useSmoothStreamedText(
+    message.content,
+    message.role === "assistant" && isLast && isStreaming,
+  );
   if (message.role === "user") {
     return (
       <div className="flex justify-end">
@@ -67,14 +75,24 @@ export function AiMessageBubble({
     <div className="space-y-2.5">
       <div className="flex justify-start">
         <div className="max-w-[90%] rounded-card rounded-tl-xs px-3.5 py-2.5 bg-card border border-line text-ink text-[13.5px] leading-relaxed shadow-xs">
-          {message.content && (
-            <p className="whitespace-pre-line">{message.content}</p>
+          {renderedContent && (
+            <AiMarkdownContent
+              content={renderedContent}
+              onNavigate={onNavigate}
+            />
           )}
           {message.productCards?.map((product) => (
-            <AiProductCard key={product.id} product={product} />
+            <AiProductCard
+              key={product.id}
+              product={product}
+              onNavigate={onNavigate}
+            />
           ))}
           {message.checkoutDraft && (
-            <AiCheckoutDraftCard draft={message.checkoutDraft} />
+            <AiCheckoutDraftCard
+              draft={message.checkoutDraft}
+              onNavigate={onNavigate}
+            />
           )}
         </div>
       </div>
