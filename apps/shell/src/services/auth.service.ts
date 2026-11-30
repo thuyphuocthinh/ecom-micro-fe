@@ -6,8 +6,7 @@ import type {
   ResendVerificationPayload,
   ForgotPasswordPayload,
   ResetPasswordPayload,
-  GoogleLoginPayload,
-  FacebookLoginPayload,
+  OAuthExchangePayload,
 } from "@/types";
 
 export type {
@@ -22,10 +21,10 @@ export type {
   ForgotPasswordResponseData,
   ResetPasswordPayload,
   PendingPasswordResetSession,
-  GoogleLoginPayload,
-  GoogleLoginResponseData,
-  FacebookLoginPayload,
-  FacebookLoginResponseData,
+  SocialOAuthProvider,
+  OAuthExchangePayload,
+  OAuthExchangeResponseData,
+  OAuthCallbackMessage,
 } from "@/types";
 
 export const authService = {
@@ -84,19 +83,10 @@ export const authService = {
     });
   },
 
-  loginWithGoogle(payload: GoogleLoginPayload) {
-    return api.post("/auth/google", {
+  exchangeOAuthCode(payload: OAuthExchangePayload) {
+    return api.post("/auth/oauth/exchange", {
       body: {
-        idToken: payload.idToken,
-        nonce: payload.nonce,
-      },
-    });
-  },
-
-  loginWithFacebook(payload: FacebookLoginPayload) {
-    return api.post("/auth/facebook", {
-      body: {
-        accessToken: payload.accessToken,
+        code: payload.code,
       },
     });
   },

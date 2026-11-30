@@ -22,6 +22,11 @@ const ForgotPasswordPage = lazy(() =>
     default: m.ForgotPasswordPage,
   })),
 );
+const OAuthCallbackPage = lazy(() =>
+  import("@/pages/OAuthCallbackPage.tsx").then((m) => ({
+    default: m.OAuthCallbackPage,
+  })),
+);
 const ProfilePage = lazy(() =>
   import("@/pages/ProfilePage.tsx").then((m) => ({ default: m.ProfilePage })),
 );
@@ -183,5 +188,9 @@ export const router = createBrowserRouter([
         element: <ForgotPasswordPage />,
       },
     ],
+  },
+  {
+    path: "/auth/callback",
+    element: <OAuthCallbackPage />,
   },
 ]);

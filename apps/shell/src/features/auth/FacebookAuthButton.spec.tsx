@@ -1,13 +1,13 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router";
 import { toast } from "sonner";
-import { api } from "@ecom/api";
+import { api, ApiError } from "@ecom/api";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { FacebookAuthButton } from "./FacebookAuthButton.tsx";
 import { AuthContext, type AuthContextValue } from "./auth-context.ts";
-import * as fbAuthUtil from "@/utils/facebook-auth.ts";
+import * as oauthPopup from "@/utils/oauth-popup.ts";
 
 vi.mock("sonner", () => ({
   toast: {
@@ -64,134 +64,187 @@ function renderFacebookAuthButton({
   );
 }
 
-describe("FacebookAuthButton (AC-42 -> AC-47)", () => {
+describe("FacebookAuthButton (AC-36, AC-42, AC-43, AC-44, AC-45, AC-46, AC-47)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-
-    // Default mock window.FB
-    (window as unknown as { FB: unknown }).FB = {
-      init: vi.fn(),
-      login: vi.fn((cb: (res: fbAuthUtil.FacebookAuthResponse) => void) => {
-        cb({
-          status: "connected",
-          authResponse: {
-            accessToken: "mock-fb-token-123",
-            expiresIn: 3600,
-            signedRequest: "mock-sr",
-            userID: "fb-user-1",
-          },
-        });
-      }),
-      getLoginStatus: vi.fn(),
-    };
+    vi.unstubAllEnvs();
+    mockLogin.mockResolvedValue(undefined);
   });
 
   afterEach(() => {
-    delete (window as unknown as { FB?: unknown }).FB;
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
   });
 
-  it("returns null when VITE_FACEBOOK_APP_ID is missing and window.FB is not present (AC-47)", () => {
-    delete (window as unknown as { FB?: unknown }).FB;
-    vi.spyOn(fbAuthUtil, "getFacebookAppId").mockReturnValue("");
+  it("always renders button without Facebook SDK even when VITE_FACEBOOK_APP_ID is empty (AC-36, AC-42, AC-45)", () => {
+    vi.stubEnv("VITE_FACEBOOK_APP_ID", "");
+    renderFacebookAuthButton({ context: "signin" });
+
+    const button = screen.getByTestId("facebook-auth-button");
+    expect(button).toBeInTheDocument();
+    expect(button).toHaveTextContent("Tiếp tục với Facebook");
+    expect(button).not.toBeDisabled();
+    expect(
+      document.querySelector('script[src*="connect.facebook.net"]'),
+    ).toBeNull();
+  });
+
+  it("renders signup label when context is signup (AC-42)", () => {
+    renderFacebookAuthButton({ context: "signup" });
+    expect(screen.getByTestId("facebook-auth-button")).toHaveTextContent(
+      "Đăng ký với Facebook",
+    );
+  });
+
+  it("disables button with loading state while exchanging code with backend (AC-44)", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(oauthPopup, "openOAuthPopup").mockResolvedValueOnce({
+      status: "success",
+      code: "fb-code-pending",
+    });
+    let resolveExchange!: (value: unknown) => void;
+    vi.spyOn(api, "post").mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveExchange = resolve;
+        }) as never,
+    );
 
     renderFacebookAuthButton();
+    const button = screen.getByTestId("facebook-auth-button");
 
-    expect(screen.queryByTestId("facebook-auth-button")).toBeNull();
-  });
+    await user.click(button);
 
-  it("renders Facebook button with correct label for context='signin' and 'signup' (AC-42)", async () => {
-    vi.spyOn(fbAuthUtil, "getFacebookAppId").mockReturnValue("123456");
-
-    const { unmount } = renderFacebookAuthButton({ context: "signin" });
     await waitFor(() => {
-      expect(screen.getByTestId("facebook-auth-button")).toHaveTextContent(
-        "Tiếp tục với Facebook",
-      );
+      expect(button).toBeDisabled();
+      expect(button).toHaveAttribute("aria-busy", "true");
     });
-    unmount();
 
-    renderFacebookAuthButton({ context: "signup" });
-    await waitFor(() => {
-      expect(screen.getByTestId("facebook-auth-button")).toHaveTextContent(
-        "Đăng ký với Facebook",
-      );
-    });
-  });
-
-  it("logs in successfully and navigates to returnTo when existing user (AC-43, AC-45)", async () => {
-    const user = userEvent.setup();
-    vi.spyOn(fbAuthUtil, "getFacebookAppId").mockReturnValue("123456");
-
-    vi.spyOn(api, "post").mockResolvedValueOnce({
+    resolveExchange({
       data: {
-        accessToken: "app-access-token",
-        refreshToken: "app-refresh-token",
+        accessToken: "at-fb-done",
+        refreshToken: "rt-fb-done",
         isNewUser: false,
       },
-    } as any);
+    });
+
+    await waitFor(() => {
+      expect(mockLogin).toHaveBeenCalled();
+    });
+  });
+
+  it("exchanges code, logs in, toasts success, and navigates to returnTo (AC-43, AC-47)", async () => {
+    const user = userEvent.setup();
+    const popupSpy = vi
+      .spyOn(oauthPopup, "openOAuthPopup")
+      .mockResolvedValueOnce({ status: "success", code: "fb-code-1" });
+    const postSpy = vi.spyOn(api, "post").mockResolvedValueOnce({
+      data: {
+        accessToken: "at-fb-1",
+        refreshToken: "rt-fb-1",
+        isNewUser: false,
+      },
+    } as never);
 
     renderFacebookAuthButton({ returnTo: "/checkout" });
-
-    const button = await screen.findByTestId("facebook-auth-button");
-    await user.click(button);
+    await user.click(screen.getByTestId("facebook-auth-button"));
 
     await waitFor(() => {
       expect(mockLogin).toHaveBeenCalledWith({
-        accessToken: "app-access-token",
-        refreshToken: "app-refresh-token",
+        accessToken: "at-fb-1",
+        refreshToken: "rt-fb-1",
       });
-      expect(toast.success).toHaveBeenCalledWith("Đăng nhập thành công!");
-      expect(screen.getByTestId("location-probe")).toHaveTextContent(
-        "/checkout",
-      );
     });
+
+    expect(popupSpy).toHaveBeenCalledWith("facebook");
+    expect(postSpy).toHaveBeenCalledWith("/auth/oauth/exchange", {
+      body: { code: "fb-code-1" },
+    });
+    expect(toast.success).toHaveBeenCalledWith("Đăng nhập thành công!");
+    expect(screen.getByTestId("location-probe")).toHaveTextContent("/checkout");
   });
 
-  it("shows welcome toast when registering as a new user (AC-44)", async () => {
+  it("shows welcome toast when Facebook creates new account (AC-38)", async () => {
     const user = userEvent.setup();
-    vi.spyOn(fbAuthUtil, "getFacebookAppId").mockReturnValue("123456");
-
+    vi.spyOn(oauthPopup, "openOAuthPopup").mockResolvedValueOnce({
+      status: "success",
+      code: "fb-code-new",
+    });
     vi.spyOn(api, "post").mockResolvedValueOnce({
       data: {
-        accessToken: "app-access-token",
-        refreshToken: "app-refresh-token",
+        accessToken: "at-fb-new",
+        refreshToken: "rt-fb-new",
         isNewUser: true,
       },
-    } as any);
+    } as never);
 
     renderFacebookAuthButton({ returnTo: "/account" });
-
-    const button = await screen.findByTestId("facebook-auth-button");
-    await user.click(button);
+    await user.click(screen.getByTestId("facebook-auth-button"));
 
     await waitFor(() => {
       expect(toast.success).toHaveBeenCalledWith(
         "Chào mừng bạn gia nhập Ecom!",
       );
-      expect(screen.getByTestId("location-probe")).toHaveTextContent(
-        "/account",
+    });
+    expect(screen.getByTestId("location-probe")).toHaveTextContent("/account");
+  });
+
+  it("handles user cancelling popup without error toast (AC-46)", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(oauthPopup, "openOAuthPopup").mockResolvedValueOnce({
+      status: "cancelled",
+    });
+    const postSpy = vi.spyOn(api, "post");
+
+    renderFacebookAuthButton();
+    const button = screen.getByTestId("facebook-auth-button");
+    await user.click(button);
+
+    await waitFor(() => {
+      expect(button).not.toBeDisabled();
+    });
+    expect(postSpy).not.toHaveBeenCalled();
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it("shows unavailable toast when backend returns oauth_unavailable (AC-41, AC-45)", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(oauthPopup, "openOAuthPopup").mockResolvedValueOnce({
+      status: "error",
+      error: "oauth_unavailable",
+    });
+
+    renderFacebookAuthButton();
+    await user.click(screen.getByTestId("facebook-auth-button"));
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith(
+        "Dịch vụ đăng nhập tạm thời gián đoạn. Vui lòng thử lại sau.",
       );
     });
   });
 
-  it("resets gracefully without error toast when user cancels Facebook popup (AC-46)", async () => {
+  it("recovers cleanly when /auth/oauth/exchange fails with ApiError (AC-40)", async () => {
     const user = userEvent.setup();
-    vi.spyOn(fbAuthUtil, "getFacebookAppId").mockReturnValue("123456");
-
-    // Simulate user closing popup
-    (window as unknown as { FB: any }).FB.login = vi.fn((cb: any) => {
-      cb({ status: "not_authorized", authResponse: null });
+    vi.spyOn(oauthPopup, "openOAuthPopup").mockResolvedValueOnce({
+      status: "success",
+      code: "fb-bad-code",
     });
+    vi.spyOn(api, "post").mockRejectedValueOnce(
+      new ApiError({
+        status: 401,
+        code: "AUTH-014",
+        message: "Invalid OAuth code",
+      }),
+    );
 
     renderFacebookAuthButton();
-
-    const button = await screen.findByTestId("facebook-auth-button");
+    const button = screen.getByTestId("facebook-auth-button");
     await user.click(button);
 
     await waitFor(() => {
-      expect(mockLogin).not.toHaveBeenCalled();
-      expect(toast.error).not.toHaveBeenCalled();
       expect(button).not.toBeDisabled();
     });
+    expect(mockLogin).not.toHaveBeenCalled();
   });
 });

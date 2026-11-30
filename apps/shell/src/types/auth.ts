@@ -72,25 +72,22 @@ export interface PendingPasswordResetSession {
   expiresAt: number; // Unix timestamp in ms
 }
 
-export interface GoogleLoginPayload {
-  idToken: string;
-  nonce?: string;
+export type SocialOAuthProvider = "google" | "facebook";
+
+export interface OAuthExchangePayload {
+  code: string;
 }
 
-export interface GoogleLoginResponseData {
+export interface OAuthExchangeResponseData {
   accessToken: string;
   refreshToken: string;
   isNewUser: boolean;
 }
 
-export interface FacebookLoginPayload {
-  accessToken: string;
-}
-
-export interface FacebookLoginResponseData {
-  accessToken: string;
-  refreshToken: string;
-  isNewUser: boolean;
+export interface OAuthCallbackMessage {
+  type: "ecom:oauth-callback";
+  code: string | null;
+  error: string | null;
 }
 
 export interface ChangePasswordPayload {

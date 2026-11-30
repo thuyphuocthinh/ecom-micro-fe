@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, waitFor, act } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router";
 import { toast } from "sonner";
@@ -7,7 +7,7 @@ import { api, ApiError } from "@ecom/api";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { GoogleAuthButton } from "./GoogleAuthButton.tsx";
 import { AuthContext, type AuthContextValue } from "./auth-context.ts";
-import * as googleAuthUtil from "@/utils/google-auth.ts";
+import * as oauthPopup from "@/utils/oauth-popup.ts";
 
 vi.mock("sonner", () => ({
   toast: {
@@ -64,228 +64,233 @@ function renderGoogleAuthButton({
   );
 }
 
-describe("GoogleAuthButton (AC-36, AC-37, AC-38, AC-39, AC-40, AC-41)", () => {
-  let savedInitConfig: googleAuthUtil.GoogleIdConfiguration | null = null;
-  let savedButtonOptions: googleAuthUtil.GsiButtonConfiguration | null = null;
-
+describe("GoogleAuthButton (AC-36, AC-37, AC-38, AC-39, AC-40, AC-41, AC-44, AC-45, AC-46, AC-47)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    savedInitConfig = null;
-    savedButtonOptions = null;
-
-    // Setup mock window.google GIS SDK
-    (window as unknown as { google: unknown }).google = {
-      accounts: {
-        id: {
-          initialize: vi.fn((config: googleAuthUtil.GoogleIdConfiguration) => {
-            savedInitConfig = config;
-          }),
-          renderButton: vi.fn(
-            (
-              parent: HTMLElement,
-              options: googleAuthUtil.GsiButtonConfiguration,
-            ) => {
-              savedButtonOptions = options;
-              const btn = document.createElement("button");
-              btn.setAttribute("data-testid", "mocked-gis-button");
-              btn.textContent = "Sign in with Google";
-              parent.appendChild(btn);
-            },
-          ),
-        },
-      },
-    };
+    vi.unstubAllEnvs();
+    mockLogin.mockResolvedValue(undefined);
   });
 
   afterEach(() => {
-    delete (window as unknown as { google?: unknown }).google;
-    googleAuthUtil.resetGoogleScriptPromiseForTests();
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
   });
 
-  it("renders Google auth container and initializes GIS button (AC-36)", async () => {
-    renderGoogleAuthButton();
+  it("always renders button without third-party SDK scripts even when VITE_GOOGLE_CLIENT_ID is empty (AC-36, AC-45)", () => {
+    vi.stubEnv("VITE_GOOGLE_CLIENT_ID", "");
+    renderGoogleAuthButton({ context: "signin" });
 
-    await waitFor(() => {
-      expect(window.google?.accounts.id.initialize).toHaveBeenCalled();
-      expect(window.google?.accounts.id.renderButton).toHaveBeenCalled();
-      expect(screen.getByTestId("google-auth-container")).toBeInTheDocument();
-      expect(screen.getByTestId("mocked-gis-button")).toBeInTheDocument();
-    });
-
-    expect(savedButtonOptions?.text).toBe("continue_with");
-    expect(savedButtonOptions?.width).toBe(400);
+    const button = screen.getByTestId("google-auth-button");
+    expect(button).toBeInTheDocument();
+    expect(button).toHaveTextContent("Tiếp tục với Google");
+    expect(button).not.toBeDisabled();
+    expect(
+      document.querySelector('script[src*="accounts.google.com/gsi/client"]'),
+    ).toBeNull();
   });
 
-  it("uses signup text option when context is signup (AC-36)", async () => {
+  it("renders signup label when context is signup (AC-36)", () => {
     renderGoogleAuthButton({ context: "signup" });
-
-    await waitFor(() => {
-      expect(savedButtonOptions?.text).toBe("signup_with");
-      expect(savedInitConfig?.context).toBe("signup");
-    });
+    expect(screen.getByTestId("google-auth-button")).toHaveTextContent(
+      "Đăng ký với Google",
+    );
   });
 
-  it("successfully signs in existing user and navigates to default / (AC-37)", async () => {
-    vi.spyOn(api, "post").mockResolvedValueOnce({
+  it("disables button with loading state while exchanging code with backend (AC-44)", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(oauthPopup, "openOAuthPopup").mockResolvedValueOnce({
+      status: "success",
+      code: "oauth-code-pending",
+    });
+    let resolveExchange!: (value: unknown) => void;
+    vi.spyOn(api, "post").mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveExchange = resolve;
+        }) as never,
+    );
+
+    renderGoogleAuthButton();
+    const button = screen.getByTestId("google-auth-button");
+
+    await user.click(button);
+
+    await waitFor(() => {
+      expect(button).toBeDisabled();
+      expect(button).toHaveAttribute("aria-busy", "true");
+    });
+
+    resolveExchange({
       data: {
-        accessToken: "at-google-123",
-        refreshToken: "rt-google-123",
+        accessToken: "at-done",
+        refreshToken: "rt-done",
         isNewUser: false,
       },
-    } as never);
-
-    renderGoogleAuthButton();
-
-    await waitFor(() => {
-      expect(savedInitConfig).not.toBeNull();
-    });
-
-    // Simulate GIS returning valid credential callback
-    await act(async () => {
-      await savedInitConfig!.callback!({ credential: "mock-google-id-token" });
     });
 
     await waitFor(() => {
-      expect(api.post).toHaveBeenCalledWith("/auth/google", {
-        body: { idToken: "mock-google-id-token" },
-      });
-      expect(mockLogin).toHaveBeenCalledWith({
-        accessToken: "at-google-123",
-        refreshToken: "rt-google-123",
-      });
-      expect(toast.success).toHaveBeenCalledWith("Đăng nhập thành công!");
-      expect(screen.getByTestId("location-probe")).toHaveTextContent("/");
+      expect(mockLogin).toHaveBeenCalled();
     });
   });
 
-  it("successfully signs in new user, shows welcome toast, and navigates to returnTo (AC-38)", async () => {
-    vi.spyOn(api, "post").mockResolvedValueOnce({
+  it("exchanges code, logs in, toasts welcome, and redirects to returnTo for returning Google user (AC-37, AC-39, AC-47)", async () => {
+    const user = userEvent.setup();
+    const popupSpy = vi
+      .spyOn(oauthPopup, "openOAuthPopup")
+      .mockResolvedValueOnce({ status: "success", code: "oauth-code-1" });
+    const postSpy = vi.spyOn(api, "post").mockResolvedValueOnce({
       data: {
-        accessToken: "at-new-user",
-        refreshToken: "rt-new-user",
-        isNewUser: true,
+        accessToken: "at-google-1",
+        refreshToken: "rt-google-1",
+        isNewUser: false,
       },
     } as never);
 
     renderGoogleAuthButton({ returnTo: "/checkout" });
+    await user.click(screen.getByTestId("google-auth-button"));
 
     await waitFor(() => {
-      expect(savedInitConfig).not.toBeNull();
-    });
-
-    await act(async () => {
-      await savedInitConfig!.callback!({ credential: "new-user-token" });
-    });
-
-    await waitFor(() => {
-      expect(api.post).toHaveBeenCalledWith("/auth/google", {
-        body: { idToken: "new-user-token" },
-      });
       expect(mockLogin).toHaveBeenCalledWith({
-        accessToken: "at-new-user",
-        refreshToken: "rt-new-user",
+        accessToken: "at-google-1",
+        refreshToken: "rt-google-1",
       });
-      expect(toast.success).toHaveBeenCalledWith(
-        "Chào mừng bạn gia nhập Ecom!",
-      );
-      expect(screen.getByTestId("location-probe")).toHaveTextContent(
-        "/checkout",
-      );
     });
+
+    expect(popupSpy).toHaveBeenCalledWith("google");
+    expect(postSpy).toHaveBeenCalledWith("/auth/oauth/exchange", {
+      body: { code: "oauth-code-1" },
+    });
+    expect(toast.success).toHaveBeenCalledWith("Đăng nhập thành công!");
+    expect(screen.getByTestId("location-probe")).toHaveTextContent("/checkout");
   });
 
-  it("automatically links account when email matches existing user (AC-39)", async () => {
+  it("shows welcome onboarding toast when isNewUser is true (AC-38)", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(oauthPopup, "openOAuthPopup").mockResolvedValueOnce({
+      status: "success",
+      code: "oauth-code-new",
+    });
     vi.spyOn(api, "post").mockResolvedValueOnce({
       data: {
-        accessToken: "at-linked-user",
-        refreshToken: "rt-linked-user",
-        isNewUser: false,
+        accessToken: "at-google-new",
+        refreshToken: "rt-google-new",
+        isNewUser: true,
       },
     } as never);
 
     renderGoogleAuthButton({ returnTo: "/account" });
+    await user.click(screen.getByTestId("google-auth-button"));
 
     await waitFor(() => {
-      expect(savedInitConfig).not.toBeNull();
+      expect(toast.success).toHaveBeenCalledWith(
+        "Chào mừng bạn gia nhập Ecom!",
+      );
     });
+    expect(screen.getByTestId("location-probe")).toHaveTextContent("/account");
+  });
 
-    await act(async () => {
-      await savedInitConfig!.callback!({ credential: "linked-user-token" });
+  it("sanitizes unsafe external returnTo to root '/' (AC-25, AC-47)", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(oauthPopup, "openOAuthPopup").mockResolvedValueOnce({
+      status: "success",
+      code: "oauth-code-safe",
     });
+    vi.spyOn(api, "post").mockResolvedValueOnce({
+      data: {
+        accessToken: "at-google-safe",
+        refreshToken: "rt-google-safe",
+        isNewUser: false,
+      },
+    } as never);
+
+    renderGoogleAuthButton({ returnTo: "https://evil.example/phish" });
+    await user.click(screen.getByTestId("google-auth-button"));
 
     await waitFor(() => {
-      expect(mockLogin).toHaveBeenCalledWith({
-        accessToken: "at-linked-user",
-        refreshToken: "rt-linked-user",
-      });
-      expect(toast.success).toHaveBeenCalledWith("Đăng nhập thành công!");
-      expect(screen.getByTestId("location-probe")).toHaveTextContent(
-        "/account",
+      expect(mockLogin).toHaveBeenCalled();
+    });
+    expect(screen.getByTestId("location-probe")).toHaveTextContent("/");
+  });
+
+  it("resets cleanly without error toast when user closes popup (AC-46)", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(oauthPopup, "openOAuthPopup").mockResolvedValueOnce({
+      status: "cancelled",
+    });
+    const postSpy = vi.spyOn(api, "post");
+
+    renderGoogleAuthButton();
+    const button = screen.getByTestId("google-auth-button");
+    await user.click(button);
+
+    await waitFor(() => {
+      expect(button).not.toBeDisabled();
+    });
+    expect(postSpy).not.toHaveBeenCalled();
+    expect(toast.error).not.toHaveBeenCalled();
+    expect(mockLogin).not.toHaveBeenCalled();
+  });
+
+  it("shows mapped error toast without calling exchange API when callback returns error (AC-41)", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(oauthPopup, "openOAuthPopup").mockResolvedValueOnce({
+      status: "error",
+      error: "oauth_email_unverified",
+    });
+    const postSpy = vi.spyOn(api, "post");
+
+    renderGoogleAuthButton();
+    await user.click(screen.getByTestId("google-auth-button"));
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith(
+        "Email của tài khoản này chưa được xác thực.",
+      );
+    });
+    expect(postSpy).not.toHaveBeenCalled();
+    expect(mockLogin).not.toHaveBeenCalled();
+  });
+
+  it("shows blocked-popup guidance toast when window.open is blocked (AC-49)", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(oauthPopup, "openOAuthPopup").mockRejectedValueOnce(
+      new Error(oauthPopup.OAUTH_POPUP_BLOCKED_ERROR),
+    );
+
+    renderGoogleAuthButton();
+    await user.click(screen.getByTestId("google-auth-button"));
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith(
+        oauthPopup.POPUP_BLOCKED_MESSAGE,
       );
     });
   });
 
-  it("handles backend error via api.onError and does not navigate (AC-40)", async () => {
+  it("recovers cleanly when /auth/oauth/exchange throws ApiError (AC-40)", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(oauthPopup, "openOAuthPopup").mockResolvedValueOnce({
+      status: "success",
+      code: "expired-code",
+    });
     vi.spyOn(api, "post").mockRejectedValueOnce(
       new ApiError({
         status: 401,
         code: "AUTH-014",
-        message: "Google token invalid",
+        message: "Invalid OAuth code",
       }),
     );
 
     renderGoogleAuthButton();
+    const button = screen.getByTestId("google-auth-button");
+    await user.click(button);
 
     await waitFor(() => {
-      expect(savedInitConfig).not.toBeNull();
+      expect(api.post).toHaveBeenCalledTimes(1);
     });
-
-    await act(async () => {
-      await savedInitConfig!.callback!({ credential: "invalid-token" });
-    });
-
     await waitFor(() => {
-      expect(api.post).toHaveBeenCalled();
-      expect(mockLogin).not.toHaveBeenCalled();
-      expect(toast.success).not.toHaveBeenCalled();
-      expect(screen.getByTestId("location-probe")).toHaveTextContent("/login");
+      expect(button).not.toBeDisabled();
     });
-  });
-
-  it("displays fallback button and toast when VITE_GOOGLE_CLIENT_ID is missing and window.google is absent (AC-41)", async () => {
-    delete (window as unknown as { google?: unknown }).google;
-    vi.spyOn(googleAuthUtil, "getGoogleClientId").mockReturnValue("");
-
-    const user = userEvent.setup();
-    renderGoogleAuthButton();
-
-    const fallbackBtn = await screen.findByTestId("google-auth-button");
-    expect(fallbackBtn).toHaveTextContent("Tiếp tục với Google");
-
-    await user.click(fallbackBtn);
-    expect(toast.error).toHaveBeenCalledWith(
-      "Chưa cấu hình Google Client ID trên hệ thống.",
-    );
-  });
-
-  it("displays error fallback button and toast when script fails to load (AC-41)", async () => {
-    delete (window as unknown as { google?: unknown }).google;
-    vi.spyOn(googleAuthUtil, "getGoogleClientId").mockReturnValue(
-      "test-client-id",
-    );
-    vi.spyOn(googleAuthUtil, "loadGoogleScript").mockRejectedValueOnce(
-      new Error("Network failed"),
-    );
-
-    const user = userEvent.setup();
-    renderGoogleAuthButton();
-
-    const fallbackBtn = await screen.findByTestId("google-auth-button");
-    expect(fallbackBtn).toHaveTextContent("Tiếp tục với Google");
-
-    await user.click(fallbackBtn);
-    expect(toast.error).toHaveBeenCalledWith(
-      "Không thể tải Google Sign-In. Vui lòng thử lại sau.",
-    );
+    expect(mockLogin).not.toHaveBeenCalled();
   });
 });

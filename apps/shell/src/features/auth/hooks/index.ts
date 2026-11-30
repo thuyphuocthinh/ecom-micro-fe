@@ -4,6 +4,5 @@ export * from "./useVerifyEmailMutation.ts";
 export * from "./useResendCodeMutation.ts";
 export * from "./useForgotPasswordMutation.ts";
 export * from "./useResetPasswordMutation.ts";
-export * from "./useGoogleLoginMutation.ts";
-export * from "./useFacebookLoginMutation.ts";
+export * from "./useSocialOAuthMutation.ts";
 export * from "./useLogoutMutation.ts";

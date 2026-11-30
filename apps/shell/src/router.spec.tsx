@@ -3,7 +3,9 @@ import { router } from "./router.tsx";
 
 describe("router configuration", () => {
   it("defines store routes with lazy loaded pages", () => {
-    const storeRoute = router.routes[0];
+    const storeRoute = router.routes.find((r) =>
+      r.children?.some((child) => child.path === "/"),
+    );
     expect(storeRoute).toBeDefined();
     expect(storeRoute?.children).toBeDefined();
 
@@ -31,7 +33,9 @@ describe("router configuration", () => {
   });
 
   it("defines auth routes with lazy loaded pages", () => {
-    const authRoute = router.routes[1];
+    const authRoute = router.routes.find((r) =>
+      r.children?.some((child) => child.path === "/login"),
+    );
     expect(authRoute).toBeDefined();
     expect(authRoute?.children).toBeDefined();
 
@@ -39,5 +43,11 @@ describe("router configuration", () => {
     expect(authPaths).toContain("/login");
     expect(authPaths).toContain("/register");
     expect(authPaths).toContain("/forgot-password");
+  });
+
+  it("defines standalone public routes for /maintenance and /auth/callback (AC-48)", () => {
+    const topLevelPaths = router.routes.map((r) => r.path).filter(Boolean);
+    expect(topLevelPaths).toContain("/maintenance");
+    expect(topLevelPaths).toContain("/auth/callback");
   });
 });
