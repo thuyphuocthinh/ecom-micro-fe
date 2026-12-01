@@ -63,7 +63,6 @@ describe("OAuthCallbackPage (AC-41, AC-46, AC-48, AC-49)", () => {
     const authValue: AuthContextValue = {
       status: "guest",
       user: null,
-      cartCount: 0,
       login: mockLogin,
       logout: vi.fn(),
     };

@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, act } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { api, session } from "@ecom/api";
+import { ApiError, api, session } from "@ecom/api";
 import { AuthProvider, useAuth } from "./index.ts";
 
 vi.mock("sonner", () => ({
@@ -14,12 +14,11 @@ vi.mock("sonner", () => ({
 }));
 
 function Consumer() {
-  const { status, user, cartCount, logout } = useAuth();
+  const { status, user, logout } = useAuth();
   return (
     <div>
       <div data-testid="status">{status}</div>
       <div data-testid="user">{user ? user.displayName : "none"}</div>
-      <div data-testid="cart">{cartCount}</div>
       <button onClick={() => logout()}>Logout</button>
     </div>
   );
@@ -70,7 +69,13 @@ describe("AuthProvider (AC-18, AC-19, AC-22, AC-23, AC-27)", () => {
 
   it("clears session and transitions to guest without toast on restore failure (AC-19)", async () => {
     session.set({ accessToken: "invalid", refreshToken: "invalid" });
-    vi.spyOn(api, "get").mockRejectedValueOnce(new Error("Unauthorized"));
+    vi.spyOn(api, "get").mockRejectedValueOnce(
+      new ApiError({
+        status: 401,
+        code: "AUTH-003",
+        message: "Unauthorized",
+      }),
+    );
 
     renderWithProviders();
     expect(screen.getByTestId("status")).toHaveTextContent("checking");
@@ -82,6 +87,26 @@ describe("AuthProvider (AC-18, AC-19, AC-22, AC-23, AC-27)", () => {
     expect(screen.getByTestId("status")).toHaveTextContent("guest");
     expect(session.getAccessToken()).toBeNull();
     expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it("keeps the login when /users/me fails because of the network, showing a guest for now (AC-19)", async () => {
+    session.set({ accessToken: "access-123", refreshToken: "refresh-123" });
+    vi.spyOn(api, "get").mockRejectedValue(
+      new ApiError({
+        status: 0,
+        code: "NETWORK",
+        message: "Failed to fetch",
+      }),
+    );
+
+    renderWithProviders();
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 10));
+    });
+
+    expect(screen.getByTestId("status")).toHaveTextContent("guest");
+    expect(session.getAccessToken()).toBe("access-123");
+    expect(session.getRefreshToken()).toBe("refresh-123");
   });
 
   it("handles logout by clearing tokens, user, and transitioning to guest (AC-22)", async () => {
@@ -147,7 +172,11 @@ describe("AuthProvider (AC-18, AC-19, AC-22, AC-23, AC-27)", () => {
 
     await act(async () => {
       window.dispatchEvent(
-        new StorageEvent("storage", { key: "ecom.accessToken" }),
+        new StorageEvent("storage", {
+          key: "ecom.accessToken",
+          oldValue: null,
+          newValue: "new-token",
+        }),
       );
     });
 

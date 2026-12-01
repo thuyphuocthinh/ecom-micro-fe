@@ -16,6 +16,21 @@
         ]
       }
     },
+    "/api/v1/test-shutdown": {
+      "get": {
+        "operationId": "AppController_testShutdown",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Request completed safely"
+          }
+        },
+        "summary": "Test graceful shutdown with simulated in-flight delay",
+        "tags": [
+          "System"
+        ]
+      }
+    },
     "/api/v1/users/me": {
       "get": {
         "operationId": "UserController_getMe",
@@ -185,7 +200,17 @@
       },
       "post": {
         "operationId": "AddressController_add",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Client-generated idempotency key (UUID hoặc chuỗi 8-128 ký tự). Gửi lại cùng key sẽ nhận kết quả phản hồi đã lưu thay vì tạo trùng lặp.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -740,6 +765,141 @@
         ]
       }
     },
+    "/api/v1/admin/auth/login": {
+      "post": {
+        "description": "Verifies credentials and ensures the account has administrative privileges before issuing session tokens.",
+        "operationId": "AdminAuthController_login",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminLoginDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminAuthResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid email or password"
+          },
+          "403": {
+            "description": "Account does not have administrative privileges"
+          }
+        },
+        "summary": "Login to Backoffice Admin Portal (Staff & Admin accounts only)",
+        "tags": [
+          "Admin - Authentication"
+        ]
+      }
+    },
+    "/api/v1/admin/auth/refresh": {
+      "post": {
+        "operationId": "AdminAuthController_refresh",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshTokenDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminAuthResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Refresh admin access token",
+        "tags": [
+          "Admin - Authentication"
+        ]
+      }
+    },
+    "/api/v1/admin/auth/logout": {
+      "post": {
+        "operationId": "AdminAuthController_logout",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogoutDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Logout and invalidate current admin session",
+        "tags": [
+          "Admin - Authentication"
+        ]
+      }
+    },
+    "/api/v1/admin/auth/change-password": {
+      "post": {
+        "description": "Requires current password. Automatically revokes sessions on other devices while preserving current session.",
+        "operationId": "AdminAuthController_changePassword",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "Mật khẩu hiện tại không đúng hoặc mật khẩu mới quá yếu / trùng mật khẩu cũ"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change password for logged-in admin / staff account",
+        "tags": [
+          "Admin - Authentication"
+        ]
+      }
+    },
     "/api/v1/auth/sessions": {
       "get": {
         "operationId": "SessionController_list",
@@ -929,6 +1089,435 @@
         ]
       }
     },
+    "/api/v1/auth/facebook": {
+      "post": {
+        "description": "Send the `accessToken` that Facebook JavaScript SDK gives the page. A new person gets an account; a person whose Facebook account is linked is logged in; a person whose verified email matches gets Facebook linked automatically (and an email notice).",
+        "operationId": "FacebookAuthController_login",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FacebookTokenDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FacebookLoginResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The token is not acceptable or invalid (AUTH-014)"
+          },
+          "409": {
+            "description": "The account is linked to a different Facebook account (AUTH-016)"
+          },
+          "503": {
+            "description": "Sign in with Facebook is not enabled (AUTH-018), or Meta Graph API could not be reached"
+          }
+        },
+        "summary": "Sign in (or sign up) with a Facebook User Access Token",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/oauth/{provider}": {
+      "get": {
+        "description": "Creates a transient PKCE + state (+ OIDC nonce) transaction in Redis, sets an HttpOnly SameSite=Lax cookie, and redirects the popup to the provider authorization screen.",
+        "operationId": "OAuthController_start",
+        "parameters": [
+          {
+            "name": "provider",
+            "required": true,
+            "in": "path",
+            "description": "Social OAuth/OIDC provider key",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "google",
+                "facebook"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Redirects to provider"
+          },
+          "400": {
+            "description": "Unsupported OAuth provider (VAL-001)"
+          },
+          "503": {
+            "description": "Provider web OAuth is not configured (AUTH-018)"
+          }
+        },
+        "summary": "Start OAuth 2.0 / OIDC login flow (Popup Mode)",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/oauth/{provider}/callback": {
+      "get": {
+        "description": "Validates state & cookie, exchanges authorization code server-to-server, resolves or creates the account, issues internal session tokens behind a one-time exchange code, and redirects the popup back to FE /auth/callback.",
+        "operationId": "OAuthController_callback",
+        "parameters": [
+          {
+            "name": "provider",
+            "required": true,
+            "in": "path",
+            "description": "Social OAuth/OIDC provider key",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "google",
+                "facebook"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Redirects popup to FE /auth/callback"
+          }
+        },
+        "summary": "Handle OAuth 2.0 / OIDC provider callback",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/oauth/exchange": {
+      "post": {
+        "operationId": "OAuthController_exchange",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OAuthExchangeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthExchangeResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid, expired, or already used exchange code (AUTH-014)"
+          }
+        },
+        "summary": "Exchange a one-time OAuth handoff code for internal JWT tokens",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/admin/users/me": {
+      "get": {
+        "operationId": "AdminUserController_getMe",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Hồ sơ quản trị viên kèm danh sách vai trò và quyền hạt nhân",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminMeResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa xác thực hoặc token không hợp lệ"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Lấy hồ sơ quản trị viên hiện tại kèm vai trò và quyền hạt nhân",
+        "tags": [
+          "Admin - Users"
+        ]
+      }
+    },
+    "/api/v1/admin/users/customers": {
+      "get": {
+        "operationId": "AdminUserController_listCustomers",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page number (1-based)",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Items per page",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 10,
+              "type": "number"
+            }
+          },
+          {
+            "name": "role",
+            "required": false,
+            "in": "query",
+            "description": "Filter by role (ADMIN, CUSTOMER)",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "CUSTOMER",
+                "ADMIN",
+                "SUPER_ADMIN",
+                "OPS_MANAGER",
+                "CATALOG_MANAGER",
+                "WAREHOUSE_STAFF",
+                "ORDER_PROCESSOR",
+                "MARKETING_STAFF",
+                "CUSTOMER_SUPPORT"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Filter by status (ACTIVE, SUSPENDED)",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ACTIVE",
+                "SUSPENDED"
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Search by user ID, display name, email or phone",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AdminUserSummaryDto"
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/NumberedPageMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List customers only (role = CUSTOMER) with numbered pagination",
+        "tags": [
+          "Admin - Users"
+        ]
+      }
+    },
+    "/api/v1/admin/users/staff": {
+      "get": {
+        "operationId": "AdminUserController_listStaff",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page number (1-based)",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Items per page",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 10,
+              "type": "number"
+            }
+          },
+          {
+            "name": "role",
+            "required": false,
+            "in": "query",
+            "description": "Filter by role (ADMIN, CUSTOMER)",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "CUSTOMER",
+                "ADMIN",
+                "SUPER_ADMIN",
+                "OPS_MANAGER",
+                "CATALOG_MANAGER",
+                "WAREHOUSE_STAFF",
+                "ORDER_PROCESSOR",
+                "MARKETING_STAFF",
+                "CUSTOMER_SUPPORT"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Filter by status (ACTIVE, SUSPENDED)",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ACTIVE",
+                "SUSPENDED"
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Search by user ID, display name, email or phone",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AdminStaffSummaryDto"
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/NumberedPageMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List internal staff and admin accounts (excluding CUSTOMER)",
+        "tags": [
+          "Admin - Users"
+        ]
+      }
+    },
+    "/api/v1/admin/users/staff/{id}": {
+      "get": {
+        "operationId": "AdminUserController_getStaffDetail",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Staff user id",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminStaffDetailDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Staff member not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get full detail of an internal staff member",
+        "tags": [
+          "Admin - Users"
+        ]
+      }
+    },
     "/api/v1/admin/users": {
       "get": {
         "operationId": "AdminUserController_list",
@@ -965,7 +1554,14 @@
               "type": "string",
               "enum": [
                 "CUSTOMER",
-                "ADMIN"
+                "ADMIN",
+                "SUPER_ADMIN",
+                "OPS_MANAGER",
+                "CATALOG_MANAGER",
+                "WAREHOUSE_STAFF",
+                "ORDER_PROCESSOR",
+                "MARKETING_STAFF",
+                "CUSTOMER_SUPPORT"
               ]
             }
           },
@@ -1199,6 +1795,712 @@
         ]
       }
     },
+    "/api/v1/admin/customers": {
+      "get": {
+        "operationId": "AdminCustomerController_listCustomers",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page number (1-based)",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Items per page",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 10,
+              "type": "number"
+            }
+          },
+          {
+            "name": "role",
+            "required": false,
+            "in": "query",
+            "description": "Filter by role (ADMIN, CUSTOMER)",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "CUSTOMER",
+                "ADMIN",
+                "SUPER_ADMIN",
+                "OPS_MANAGER",
+                "CATALOG_MANAGER",
+                "WAREHOUSE_STAFF",
+                "ORDER_PROCESSOR",
+                "MARKETING_STAFF",
+                "CUSTOMER_SUPPORT"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Filter by status (ACTIVE, SUSPENDED)",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ACTIVE",
+                "SUSPENDED"
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Search by user ID, display name, email or phone",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AdminUserSummaryDto"
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/NumberedPageMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List customers only (role = CUSTOMER) with numbered pagination",
+        "tags": [
+          "Admin - Customers"
+        ]
+      }
+    },
+    "/api/v1/admin/customers/{id}": {
+      "get": {
+        "operationId": "AdminCustomerController_getCustomerDetail",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Customer user id",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserDetailDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Customer not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get full detail of a customer",
+        "tags": [
+          "Admin - Customers"
+        ]
+      }
+    },
+    "/api/v1/admin/customers/{id}/suspend": {
+      "post": {
+        "operationId": "AdminCustomerController_suspend",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Customer user id",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Suspend a customer account",
+        "tags": [
+          "Admin - Customers"
+        ]
+      }
+    },
+    "/api/v1/admin/customers/{id}/reinstate": {
+      "post": {
+        "operationId": "AdminCustomerController_reinstate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Customer user id",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Reinstate a suspended customer account",
+        "tags": [
+          "Admin - Customers"
+        ]
+      }
+    },
+    "/api/v1/admin/staff": {
+      "get": {
+        "operationId": "AdminStaffController_listStaff",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page number (1-based)",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Items per page",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 10,
+              "type": "number"
+            }
+          },
+          {
+            "name": "role",
+            "required": false,
+            "in": "query",
+            "description": "Filter by role (ADMIN, CUSTOMER)",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "CUSTOMER",
+                "ADMIN",
+                "SUPER_ADMIN",
+                "OPS_MANAGER",
+                "CATALOG_MANAGER",
+                "WAREHOUSE_STAFF",
+                "ORDER_PROCESSOR",
+                "MARKETING_STAFF",
+                "CUSTOMER_SUPPORT"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Filter by status (ACTIVE, SUSPENDED)",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ACTIVE",
+                "SUSPENDED"
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Search by user ID, display name, email or phone",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AdminStaffSummaryDto"
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/NumberedPageMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List internal staff and admin accounts (excluding CUSTOMER)",
+        "tags": [
+          "Admin - Staff"
+        ]
+      },
+      "post": {
+        "operationId": "AdminStaffController_createStaff",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminCreateStaffDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminCreateStaffResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Tạo tài khoản nhân viên mới (Hệ thống tự sinh mật khẩu tạm)",
+        "tags": [
+          "Admin - Staff"
+        ]
+      }
+    },
+    "/api/v1/admin/staff/{id}": {
+      "get": {
+        "operationId": "AdminStaffController_getStaffDetail",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Staff user id",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminStaffDetailDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Staff member not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get full detail of an internal staff member",
+        "tags": [
+          "Admin - Staff"
+        ]
+      }
+    },
+    "/api/v1/admin/staff/{id}/role": {
+      "patch": {
+        "operationId": "AdminStaffController_updateStaffRole",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Staff user id",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminUpdateUserRoleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminStaffDetailDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update staff member role",
+        "tags": [
+          "Admin - Staff"
+        ]
+      }
+    },
+    "/api/v1/admin/staff/{id}/suspend": {
+      "post": {
+        "operationId": "AdminStaffController_suspend",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Staff user id",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Suspend a staff member account",
+        "tags": [
+          "Admin - Staff"
+        ]
+      }
+    },
+    "/api/v1/admin/staff/{id}/reinstate": {
+      "post": {
+        "operationId": "AdminStaffController_reinstate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Staff user id",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Reinstate a suspended staff member account",
+        "tags": [
+          "Admin - Staff"
+        ]
+      }
+    },
+    "/api/v1/admin/staff/{id}/reset-password": {
+      "post": {
+        "operationId": "AdminStaffController_resetPassword",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Staff user id",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminResetStaffPasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminResetStaffPasswordResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Admin đặt lại mật khẩu cho nhân viên (Revoke toàn bộ phiên đăng nhập)",
+        "tags": [
+          "Admin - Staff"
+        ]
+      }
+    },
+    "/api/v1/admin/permissions": {
+      "get": {
+        "operationId": "AdminRoleController_listPermissions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Lấy cây danh mục quyền phân nhóm theo module",
+        "tags": [
+          "Admin - Roles & Permissions"
+        ]
+      }
+    },
+    "/api/v1/admin/roles": {
+      "get": {
+        "operationId": "AdminRoleController_listRoles",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Lấy danh sách các vai trò kèm thống kê",
+        "tags": [
+          "Admin - Roles & Permissions"
+        ]
+      },
+      "post": {
+        "operationId": "AdminRoleController_createRole",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRoleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Tạo vai trò tùy biến mới",
+        "tags": [
+          "Admin - Roles & Permissions"
+        ]
+      }
+    },
+    "/api/v1/admin/roles/{id}": {
+      "get": {
+        "operationId": "AdminRoleController_getRole",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Xem chi tiết vai trò và danh sách quyền được gán",
+        "tags": [
+          "Admin - Roles & Permissions"
+        ]
+      },
+      "put": {
+        "operationId": "AdminRoleController_updateRole",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRoleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Cập nhật thông tin và danh sách quyền của vai trò",
+        "tags": [
+          "Admin - Roles & Permissions"
+        ]
+      },
+      "delete": {
+        "operationId": "AdminRoleController_deleteRole",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Xóa vai trò tùy biến",
+        "tags": [
+          "Admin - Roles & Permissions"
+        ]
+      }
+    },
     "/api/v1/catalog/products": {
       "get": {
         "description": "Newest first unless `sort` says otherwise. Read it by `cursor` (\"load more\", newest only; `meta` has `hasMore` and `nextCursor`) or by `page` (a numbered page, any sort; `meta` has `page`, `limit`, `hasMore`, `total` counted up to 1000, and `totalCapped`). Each SKU and each product says whether it is in stock.",
@@ -1271,7 +2573,7 @@
             "name": "cursor",
             "required": false,
             "in": "query",
-            "description": "The `meta.nextCursor` of the previous page",
+            "description": "The `meta.nextCursor` of the previous page (Opaque Token or legacy ID)",
             "schema": {
               "type": "string"
             }
@@ -1437,16 +2739,46 @@
         ]
       }
     },
-    "/api/v1/catalog/products/sitemap-data": {
+    "/api/v1/catalog/products/suggest": {
       "get": {
-        "operationId": "ProductController_getSitemapData",
-        "parameters": [],
+        "description": "Returns matching category facets and instant product previews as the user types.",
+        "operationId": "ProductController_suggest",
+        "parameters": [
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Từ khóa tìm kiếm gợi ý (ví dụ: \"ao po\")",
+            "schema": {
+              "example": "ao po",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Số lượng sản phẩm xem trước tối đa",
+            "schema": {
+              "default": 4,
+              "example": 4,
+              "type": "number"
+            }
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Sitemap data retrieved successfully"
+            "description": "Search suggestions retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductSuggestResponseDto"
+                }
+              }
+            }
           }
         },
-        "summary": "Get product sitemap data for SSR & search engine indexing",
+        "summary": "Shopee-style autocomplete search suggestions",
         "tags": [
           "Catalog - Products"
         ]
@@ -1597,7 +2929,7 @@
             "name": "cursor",
             "required": false,
             "in": "query",
-            "description": "The `meta.nextCursor` of the previous page",
+            "description": "The `meta.nextCursor` of the previous page (Opaque Token or legacy ID)",
             "schema": {
               "type": "string"
             }
@@ -1666,17 +2998,9 @@
         "operationId": "AdminProductController_createProduct",
         "parameters": [
           {
-            "name": "idempotency-key",
-            "required": true,
-            "in": "header",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
             "name": "Idempotency-Key",
             "in": "header",
-            "description": "Optional client-generated key. Retrying the same key within 24h replays the original response instead of creating a duplicate product.",
+            "description": "Client-generated idempotency key (UUID hoặc chuỗi 8-128 ký tự). Gửi lại cùng key sẽ nhận kết quả phản hồi đã lưu thay vì tạo trùng lặp.",
             "required": false,
             "schema": {
               "type": "string"
@@ -1885,6 +3209,83 @@
         ]
       }
     },
+    "/api/v1/admin/catalog/products/upload-image": {
+      "post": {
+        "operationId": "AdminProductController_uploadImage",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "File JPG/PNG/WebP <= 5MB"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Tải 1 file ảnh trực tiếp lên Cloudinary (Thumbnail hoặc SKU Image)",
+        "tags": [
+          "Admin - Catalog"
+        ]
+      }
+    },
+    "/api/v1/admin/catalog/products/upload-images": {
+      "post": {
+        "operationId": "AdminProductController_uploadImages",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "files": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "binary"
+                    },
+                    "description": "Tối đa 10 ảnh JPG/PNG/WebP <= 5MB"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Tải nhiều file ảnh lên Cloudinary (Thư viện Gallery sản phẩm)",
+        "tags": [
+          "Admin - Catalog"
+        ]
+      }
+    },
     "/api/v1/admin/catalog/products/{id}/skus": {
       "post": {
         "operationId": "AdminProductController_addSku",
@@ -1894,6 +3295,15 @@
             "required": true,
             "in": "path",
             "description": "Product ID",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Client-generated idempotency key (UUID hoặc chuỗi 8-128 ký tự). Gửi lại cùng key sẽ nhận kết quả phản hồi đã lưu thay vì tạo trùng lặp.",
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -2022,22 +3432,66 @@
         ]
       }
     },
-    "/api/v1/admin/catalog/categories": {
-      "post": {
-        "operationId": "AdminCategoryController_createCategory",
+    "/api/v1/admin/catalog/products/{id}/skus/{skuId}/image": {
+      "patch": {
+        "operationId": "AdminProductController_updateSkuImage",
         "parameters": [
           {
-            "name": "idempotency-key",
+            "name": "id",
             "required": true,
-            "in": "header",
+            "in": "path",
+            "description": "Product ID",
             "schema": {
               "type": "string"
             }
           },
           {
+            "name": "skuId",
+            "required": true,
+            "in": "path",
+            "description": "SKU ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSkuImageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "SKU image updated successfully"
+          },
+          "404": {
+            "description": "Product or SKU not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update image of a SKU",
+        "tags": [
+          "Admin - Catalog"
+        ]
+      }
+    },
+    "/api/v1/admin/catalog/categories": {
+      "post": {
+        "operationId": "AdminCategoryController_createCategory",
+        "parameters": [
+          {
             "name": "Idempotency-Key",
             "in": "header",
-            "description": "Optional client-generated key. Retrying the same key within 24h replays the original response instead of creating a duplicate category.",
+            "description": "Client-generated idempotency key (UUID hoặc chuỗi 8-128 ký tự). Gửi lại cùng key sẽ nhận kết quả phản hồi đã lưu thay vì tạo trùng lặp.",
             "required": false,
             "schema": {
               "type": "string"
@@ -2214,6 +3668,152 @@
         "summary": "Move a category to a new parent",
         "tags": [
           "Admin - Catalog"
+        ]
+      }
+    },
+    "/api/v1/admin/imports/{resourceType}": {
+      "post": {
+        "description": "Fast header validation trong < 100ms. Trả về ngay HTTP 202 Accepted kèm URL polling tiến độ.",
+        "operationId": "AdminImportController_uploadImport",
+        "parameters": [
+          {
+            "name": "resourceType",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "SPU",
+                "SKU",
+                "VOUCHER"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "onRowError": {
+                    "type": "string",
+                    "enum": [
+                      "SKIP_ROW",
+                      "REJECT_FILE"
+                    ],
+                    "default": "SKIP_ROW"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "File hợp lệ, đã đưa vào hàng đợi xử lý",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CsvImportAcceptedResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "File rỗng hoặc ResourceType không hợp lệ"
+          },
+          "422": {
+            "description": "Thiếu headers bắt buộc trong file CSV"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Upload file CSV hàng loạt cho SPU, SKU hoặc VOUCHER (Admin Only)",
+        "tags": [
+          "Admin - Bulk Imports"
+        ]
+      }
+    },
+    "/api/v1/admin/imports/{id}": {
+      "get": {
+        "operationId": "AdminImportController_getStatus",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CsvImportStatusResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy phiên import"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Kiểm tra tiến độ import CSV theo thời gian thực (Admin Only)",
+        "tags": [
+          "Admin - Bulk Imports"
+        ]
+      }
+    },
+    "/api/v1/admin/imports/{id}/errors": {
+      "get": {
+        "operationId": "AdminImportController_downloadErrors",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "File errors.csv dạng stream"
+          },
+          "404": {
+            "description": "Không tìm thấy file lỗi"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Tải file CSV báo cáo chi tiết các dòng bị lỗi (Admin Only)",
+        "tags": [
+          "Admin - Bulk Imports"
         ]
       }
     },
@@ -2518,7 +4118,17 @@
     "/api/v1/cart/items": {
       "post": {
         "operationId": "CartController_add",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Client-generated idempotency key (UUID hoặc chuỗi 8-128 ký tự). Gửi lại cùng key sẽ nhận kết quả phản hồi đã lưu thay vì tạo trùng lặp.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -2553,6 +4163,56 @@
           }
         ],
         "summary": "Add units of a SKU to the cart (added to what is already there, so sending it twice adds twice)",
+        "tags": [
+          "Cart"
+        ]
+      }
+    },
+    "/api/v1/cart/merge": {
+      "post": {
+        "operationId": "CartController_merge",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Client-generated idempotency key (UUID hoặc chuỗi 8-128 ký tự). Gửi lại cùng key sẽ nhận kết quả phản hồi đã lưu thay vì tạo trùng lặp.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MergeCartDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MergeCartResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Cart unavailable (CART-005)"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Merge a guest cart into my cart in one step (units added up; a limit skips or holds an item instead of refusing the request)",
         "tags": [
           "Cart"
         ]
@@ -2754,7 +4414,7 @@
             "name": "cursor",
             "required": false,
             "in": "query",
-            "description": "The `meta.nextCursor` of the previous page",
+            "description": "The `meta.nextCursor` of the previous page (Opaque Token or legacy ID)",
             "schema": {
               "type": "string"
             }
@@ -2941,6 +4601,15 @@
             "name": "id",
             "required": true,
             "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Client-generated idempotency key (UUID hoặc chuỗi 8-128 ký tự). Gửi lại cùng key sẽ nhận kết quả phản hồi đã lưu thay vì tạo trùng lặp.",
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -3230,7 +4899,7 @@
             "bearer": []
           }
         ],
-        "summary": "Export orders matching filters as CSV (UTF-8 BOM)",
+        "summary": "Export orders matching filters as CSV (UTF-8 BOM Streaming)",
         "tags": [
           "Admin - Orders"
         ]
@@ -3287,6 +4956,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Client-generated idempotency key (UUID hoặc chuỗi 8-128 ký tự). Gửi lại cùng key sẽ nhận kết quả phản hồi đã lưu thay vì tạo trùng lặp.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -3339,8 +5017,27 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Client-generated idempotency key (UUID hoặc chuỗi 8-128 ký tự). Gửi lại cùng key sẽ nhận kết quả phản hồi đã lưu thay vì tạo trùng lặp.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminShipOrderDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "",
@@ -3378,6 +5075,15 @@
             "name": "id",
             "required": true,
             "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Client-generated idempotency key (UUID hoặc chuỗi 8-128 ký tự). Gửi lại cùng key sẽ nhận kết quả phản hồi đã lưu thay vì tạo trùng lặp.",
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -3488,43 +5194,6 @@
         ]
       }
     },
-    "/api/v1/shipping/calculate-fee": {
-      "post": {
-        "operationId": "ShippingController_calculateFee",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CalculateShippingFeeDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Phí giao hàng được tính theo cước GHN",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CalculateShippingFeeResponseDto"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Tính phí giao hàng ước tính tại màn Checkout",
-        "tags": [
-          "Shipping"
-        ]
-      }
-    },
     "/api/v1/admin/vouchers": {
       "get": {
         "operationId": "AdminVoucherController_list",
@@ -3630,7 +5299,17 @@
       },
       "post": {
         "operationId": "AdminVoucherController_create",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Client-generated idempotency key (UUID hoặc chuỗi 8-128 ký tự). Gửi lại cùng key sẽ nhận kết quả phản hồi đã lưu thay vì tạo trùng lặp.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -3863,6 +5542,95 @@
         "summary": "Toggle voucher active status",
         "tags": [
           "Admin - Vouchers"
+        ]
+      }
+    },
+    "/api/v1/shipping/calculate-fee": {
+      "post": {
+        "operationId": "ShippingController_calculateFee",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CalculateShippingFeeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Phí giao hàng được tính theo cước GHN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "shippingFee": {
+                      "type": "number",
+                      "example": 35000
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Tính phí giao hàng ước tính tại màn Checkout",
+        "tags": [
+          "Shipping"
+        ]
+      }
+    },
+    "/api/v1/shipping/webhook/ghn": {
+      "post": {
+        "operationId": "ShippingWebhookController_handleGhnWebhook",
+        "parameters": [
+          {
+            "name": "x-ghn-token",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "token",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "secret",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Đã nhận và xử lý sự kiện"
+          },
+          "401": {
+            "description": "Sai mã xác thực webhook"
+          },
+          "404": {
+            "description": "Tính năng Webhook chưa được kích hoạt"
+          }
+        },
+        "summary": "Webhook cập nhật trạng thái vận đơn từ GHN",
+        "tags": [
+          "Shipping"
         ]
       }
     },
@@ -4220,6 +5988,934 @@
           "Admin - Dashboard"
         ]
       }
+    },
+    "/api/v1/admin/backups": {
+      "post": {
+        "operationId": "AdminBackupController_triggerBackup",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TriggerBackupDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Yêu cầu sao lưu đã được tiếp nhận và đưa vào hàng đợi xử lý ngầm"
+          },
+          "409": {
+            "description": "Đã có một phiên sao lưu khác đang thực thi"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Kích hoạt một phiên sao lưu cơ sở dữ liệu thủ công (chạy ngầm)",
+        "tags": [
+          "Admin / Database Backups"
+        ]
+      },
+      "get": {
+        "operationId": "AdminBackupController_listBackups",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page number (1-based)",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Items per page",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 10,
+              "type": "number"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Lọc theo trạng thái sao lưu",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "IN_PROGRESS",
+                "COMPLETED",
+                "FAILED"
+              ]
+            }
+          },
+          {
+            "name": "triggerType",
+            "required": false,
+            "in": "query",
+            "description": "Lọc theo hình thức kích hoạt",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "MANUAL",
+                "SCHEDULED"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Danh sách các bản sao lưu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/DatabaseBackupResponseDto"
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/NumberedPageMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Lấy danh sách các bản sao lưu với phân trang và bộ lọc",
+        "tags": [
+          "Admin / Database Backups"
+        ]
+      }
+    },
+    "/api/v1/admin/backups/{id}/download-url": {
+      "get": {
+        "operationId": "AdminBackupController_getDownloadUrl",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "ID của bản sao lưu",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thông tin URL tải file sao lưu dạng JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupDownloadUrlResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bản sao lưu chưa hoàn tất"
+          },
+          "404": {
+            "description": "Không tìm thấy bản sao lưu"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Lấy URL tải file sao lưu an toàn (Pre-signed URL R2 hoặc endpoint stream nội bộ)",
+        "tags": [
+          "Admin / Database Backups"
+        ]
+      }
+    },
+    "/api/v1/admin/backups/{id}/file": {
+      "get": {
+        "operationId": "AdminBackupController_streamLocalFile",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "ID của bản sao lưu",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Stream file binary"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Stream file sao lưu nhị phân (.dump) cho lưu trữ cục bộ Local",
+        "tags": [
+          "Admin / Database Backups"
+        ]
+      }
+    },
+    "/api/v1/admin/backups/{id}": {
+      "delete": {
+        "operationId": "AdminBackupController_deleteBackup",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "ID của bản sao lưu cần xóa",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Xóa thành công"
+          },
+          "404": {
+            "description": "Không tìm thấy bản sao lưu"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Xóa một bản sao lưu khỏi hệ thống và kho lưu trữ",
+        "tags": [
+          "Admin / Database Backups"
+        ]
+      }
+    },
+    "/api/v1/ai/guest/chat": {
+      "post": {
+        "operationId": "AiChatController_guestChat",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiChatRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Guest storefront AI chat (public catalog read-only)",
+        "tags": [
+          "AI Assistant"
+        ]
+      }
+    },
+    "/api/v1/ai/guest/stop": {
+      "post": {
+        "operationId": "AiChatController_guestStop",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiStopRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Stop active guest AI stream turn",
+        "tags": [
+          "AI Assistant"
+        ]
+      }
+    },
+    "/api/v1/ai/chat": {
+      "post": {
+        "operationId": "AiChatController_customerChat",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiChatRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Customer AI chat with Scoped Delegation Token",
+        "tags": [
+          "AI Assistant"
+        ]
+      }
+    },
+    "/api/v1/ai/approve": {
+      "post": {
+        "operationId": "AiChatController_customerApprove",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiApproveRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Approve/Reject HITL action with freshly minted Delegation Token",
+        "tags": [
+          "AI Assistant"
+        ]
+      }
+    },
+    "/api/v1/ai/stop": {
+      "post": {
+        "operationId": "AiChatController_customerStop",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiStopRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Stop active customer AI stream turn",
+        "tags": [
+          "AI Assistant"
+        ]
+      }
+    },
+    "/api/v1/ai/stream": {
+      "get": {
+        "operationId": "AiChatController_reconnectStream",
+        "parameters": [
+          {
+            "name": "sessionId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "messageId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Reconnect to an active AI SSE stream",
+        "tags": [
+          "AI Assistant"
+        ]
+      }
+    },
+    "/api/v1/ai/history": {
+      "get": {
+        "operationId": "AiChatController_getHistory",
+        "parameters": [
+          {
+            "name": "sessionId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get AI chat history for a session",
+        "tags": [
+          "AI Assistant"
+        ]
+      }
+    },
+    "/api/v1/admin/ai/orders/chat": {
+      "post": {
+        "operationId": "AiChatController_opsOrdersChat",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiChatRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Ops Orders Copilot chat",
+        "tags": [
+          "AI Assistant"
+        ]
+      }
+    },
+    "/api/v1/admin/ai/inventory/chat": {
+      "post": {
+        "operationId": "AiChatController_opsInventoryChat",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiChatRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Ops Inventory Copilot chat",
+        "tags": [
+          "AI Assistant"
+        ]
+      }
+    },
+    "/api/v1/admin/ai/analytics/chat": {
+      "post": {
+        "operationId": "AiChatController_opsAnalyticsChat",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiChatRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Ops Analytics Copilot chat",
+        "tags": [
+          "AI Assistant"
+        ]
+      }
+    },
+    "/api/v1/admin/ai/all/chat": {
+      "post": {
+        "operationId": "AiChatController_opsAllChat",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiChatRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Ops Cross-Domain AI chat (Orders + Inventory + Analytics by RBAC)",
+        "tags": [
+          "AI Assistant"
+        ]
+      }
+    },
+    "/api/v1/admin/ai/approve": {
+      "post": {
+        "operationId": "AiChatController_opsApprove",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiApproveRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Ops Copilot HITL approval with live granted scopes",
+        "tags": [
+          "AI Assistant"
+        ]
+      }
+    },
+    "/api/v1/admin/ai/stop": {
+      "post": {
+        "operationId": "AiChatController_opsStop",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiStopRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Stop active Ops Copilot AI stream turn",
+        "tags": [
+          "AI Assistant"
+        ]
+      }
+    },
+    "/api/v1/admin/knowledge-docs": {
+      "get": {
+        "operationId": "AdminKnowledgeController_listDocuments",
+        "parameters": [
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Tìm theo tiêu đề hoặc tên file gốc",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "audience",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "STOREFRONT",
+                "ADMIN_OPS",
+                "ALL"
+              ]
+            }
+          },
+          {
+            "name": "category",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "POLICY",
+                "SHIPPING",
+                "PAYMENT",
+                "SIZE_GUIDE",
+                "OPS_SOP",
+                "SYSTEM_GUIDE"
+              ]
+            }
+          },
+          {
+            "name": "sourceType",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "SEED_MD",
+                "UPLOAD_PDF",
+                "UPLOAD_MD",
+                "UPLOAD_TEXT"
+              ]
+            }
+          },
+          {
+            "name": "isPublished",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Danh sách tài liệu tri thức RAG (Admin)",
+        "tags": [
+          "Admin - Knowledge Base"
+        ]
+      }
+    },
+    "/api/v1/admin/knowledge-docs/{id}": {
+      "get": {
+        "operationId": "AdminKnowledgeController_getDocumentDetail",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Chi tiết tài liệu kèm danh sách chunks đã trích xuất",
+        "tags": [
+          "Admin - Knowledge Base"
+        ]
+      },
+      "patch": {
+        "operationId": "AdminKnowledgeController_updateDocument",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateKnowledgeDocDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Cập nhật tiêu đề, phạm vi, danh mục hoặc trạng thái xuất bản",
+        "tags": [
+          "Admin - Knowledge Base"
+        ]
+      },
+      "delete": {
+        "operationId": "AdminKnowledgeController_deleteDocument",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Xóa tài liệu tri thức và toàn bộ chunks",
+        "tags": [
+          "Admin - Knowledge Base"
+        ]
+      }
+    },
+    "/api/v1/admin/knowledge-docs/upload": {
+      "post": {
+        "operationId": "AdminKnowledgeController_uploadDocument",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file",
+                  "title",
+                  "audience",
+                  "category"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "audience": {
+                    "type": "string",
+                    "enum": [
+                      "STOREFRONT",
+                      "ADMIN_OPS",
+                      "ALL"
+                    ]
+                  },
+                  "category": {
+                    "type": "string",
+                    "enum": [
+                      "POLICY",
+                      "SHIPPING",
+                      "PAYMENT",
+                      "SIZE_GUIDE",
+                      "OPS_SOP",
+                      "SYSTEM_GUIDE"
+                    ]
+                  },
+                  "isPublished": {
+                    "type": "boolean",
+                    "default": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Upload file .pdf / .md / .txt để tách chunk và nạp tri thức RAG",
+        "tags": [
+          "Admin - Knowledge Base"
+        ]
+      }
+    },
+    "/api/v1/admin/knowledge-docs/{id}/reupload": {
+      "post": {
+        "operationId": "AdminKnowledgeController_reuploadDocument",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/ReuploadKnowledgeDocDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Upload file mới thay thế toàn bộ chunks của tài liệu cũ",
+        "tags": [
+          "Admin - Knowledge Base"
+        ]
+      }
     }
   },
   "info": {
@@ -4251,7 +6947,14 @@
             "description": "User role",
             "enum": [
               "CUSTOMER",
-              "ADMIN"
+              "ADMIN",
+              "SUPER_ADMIN",
+              "OPS_MANAGER",
+              "CATALOG_MANAGER",
+              "WAREHOUSE_STAFF",
+              "ORDER_PROCESSOR",
+              "MARKETING_STAFF",
+              "CUSTOMER_SUPPORT"
             ]
           },
           "displayName": {
@@ -4735,6 +7438,43 @@
           }
         }
       },
+      "AdminLoginDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "superadmin@ecom.local",
+            "description": "Admin/Staff email address"
+          },
+          "password": {
+            "type": "string",
+            "example": "AdminPassword123!",
+            "minLength": 8,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "AdminAuthResponseDto": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "description": "JWT Access Token with administrative privilege"
+          },
+          "refreshToken": {
+            "type": "string",
+            "description": "Opaque Refresh Token"
+          }
+        },
+        "required": [
+          "accessToken",
+          "refreshToken"
+        ]
+      },
       "SessionResponseDto": {
         "type": "object",
         "properties": {
@@ -4838,6 +7578,142 @@
           "idToken"
         ]
       },
+      "FacebookTokenDto": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "description": "The User Access Token received from Facebook JavaScript SDK / Login Dialog",
+            "maxLength": 4096,
+            "example": "EAABsbCS1iHgBA..."
+          }
+        },
+        "required": [
+          "accessToken"
+        ]
+      },
+      "FacebookLoginResponseDto": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "description": "JWT Access Token"
+          },
+          "refreshToken": {
+            "type": "string",
+            "description": "Opaque Refresh Token"
+          },
+          "isNewUser": {
+            "type": "boolean",
+            "description": "True when this sign-in created the account (a good moment to ask for a profile)"
+          }
+        },
+        "required": [
+          "accessToken",
+          "refreshToken",
+          "isNewUser"
+        ]
+      },
+      "OAuthExchangeDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Short-lived single-use exchange code returned to FE /auth/callback",
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "OAuthExchangeResponseDto": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "description": "JWT Access Token"
+          },
+          "refreshToken": {
+            "type": "string",
+            "description": "Opaque Refresh Token"
+          },
+          "isNewUser": {
+            "type": "boolean",
+            "description": "True when this sign-in created a new account"
+          }
+        },
+        "required": [
+          "accessToken",
+          "refreshToken",
+          "isNewUser"
+        ]
+      },
+      "AdminRoleSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Mã định danh vai trò"
+          },
+          "code": {
+            "type": "string",
+            "description": "Mã vai trò (UPPER_SNAKE_CASE)"
+          },
+          "name": {
+            "type": "string",
+            "description": "Tên hiển thị vai trò"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name"
+        ]
+      },
+      "AdminMeResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "ID người dùng"
+          },
+          "email": {
+            "type": "string",
+            "description": "Email tài khoản"
+          },
+          "displayName": {
+            "type": "string",
+            "nullable": true,
+            "description": "Tên hiển thị"
+          },
+          "avatarUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "URL ảnh đại diện"
+          },
+          "roles": {
+            "description": "Danh sách vai trò được gán",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminRoleSummaryDto"
+            }
+          },
+          "permissions": {
+            "description": "Danh sách toàn bộ quyền hạt nhân gộp từ các vai trò",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "roles",
+          "permissions"
+        ]
+      },
       "NumberedPageMetaDto": {
         "type": "object",
         "properties": {
@@ -4894,7 +7770,14 @@
             "type": "string",
             "enum": [
               "CUSTOMER",
-              "ADMIN"
+              "ADMIN",
+              "SUPER_ADMIN",
+              "OPS_MANAGER",
+              "CATALOG_MANAGER",
+              "WAREHOUSE_STAFF",
+              "ORDER_PROCESSOR",
+              "MARKETING_STAFF",
+              "CUSTOMER_SUPPORT"
             ]
           },
           "status": {
@@ -4925,6 +7808,185 @@
           "role",
           "status",
           "orderCount",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "AdminStaffSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "CUSTOMER",
+              "ADMIN",
+              "SUPER_ADMIN",
+              "OPS_MANAGER",
+              "CATALOG_MANAGER",
+              "WAREHOUSE_STAFF",
+              "ORDER_PROCESSOR",
+              "MARKETING_STAFF",
+              "CUSTOMER_SUPPORT"
+            ]
+          },
+          "roleName": {
+            "type": "string",
+            "description": "Tên hiển thị vai trò tiếng Việt"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "SUSPENDED"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "ISO 8601 string"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "ISO 8601 string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email",
+          "phone",
+          "role",
+          "roleName",
+          "status",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "AdminUserSessionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "userAgent": {
+            "type": "string",
+            "nullable": true
+          },
+          "ipAddress": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "createdAt",
+          "expiresAt"
+        ]
+      },
+      "AdminStaffDetailDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string",
+            "nullable": true
+          },
+          "avatarUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "CUSTOMER",
+              "ADMIN",
+              "SUPER_ADMIN",
+              "OPS_MANAGER",
+              "CATALOG_MANAGER",
+              "WAREHOUSE_STAFF",
+              "ORDER_PROCESSOR",
+              "MARKETING_STAFF",
+              "CUSTOMER_SUPPORT"
+            ]
+          },
+          "roleName": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "SUSPENDED"
+            ]
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminRoleSummaryDto"
+            }
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "sessions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminUserSessionDto"
+            }
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email",
+          "phone",
+          "role",
+          "roleName",
+          "status",
+          "roles",
+          "permissions",
+          "sessions",
           "createdAt",
           "updatedAt"
         ]
@@ -4992,33 +8054,6 @@
           "createdAt"
         ]
       },
-      "AdminUserSessionDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "userAgent": {
-            "type": "string",
-            "nullable": true
-          },
-          "ipAddress": {
-            "type": "string",
-            "nullable": true
-          },
-          "createdAt": {
-            "type": "string"
-          },
-          "expiresAt": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "createdAt",
-          "expiresAt"
-        ]
-      },
       "AdminUserDetailDto": {
         "type": "object",
         "properties": {
@@ -5046,7 +8081,14 @@
             "type": "string",
             "enum": [
               "CUSTOMER",
-              "ADMIN"
+              "ADMIN",
+              "SUPER_ADMIN",
+              "OPS_MANAGER",
+              "CATALOG_MANAGER",
+              "WAREHOUSE_STAFF",
+              "ORDER_PROCESSOR",
+              "MARKETING_STAFF",
+              "CUSTOMER_SUPPORT"
             ]
           },
           "status": {
@@ -5111,15 +8153,106 @@
             "type": "string",
             "enum": [
               "CUSTOMER",
-              "ADMIN"
+              "ADMIN",
+              "SUPER_ADMIN",
+              "OPS_MANAGER",
+              "CATALOG_MANAGER",
+              "WAREHOUSE_STAFF",
+              "ORDER_PROCESSOR",
+              "MARKETING_STAFF",
+              "CUSTOMER_SUPPORT"
             ],
-            "description": "New role for the user (ADMIN, CUSTOMER)",
-            "example": "ADMIN"
+            "description": "New role to assign to the user",
+            "example": "ORDER_PROCESSOR"
           }
         },
         "required": [
           "role"
         ]
+      },
+      "AdminCreateStaffDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "staff.support@ecom.local"
+          },
+          "displayName": {
+            "type": "string",
+            "example": "Nguyễn Văn A"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "CUSTOMER",
+              "ADMIN",
+              "SUPER_ADMIN",
+              "OPS_MANAGER",
+              "CATALOG_MANAGER",
+              "WAREHOUSE_STAFF",
+              "ORDER_PROCESSOR",
+              "MARKETING_STAFF",
+              "CUSTOMER_SUPPORT"
+            ],
+            "description": "1 vai trò nội bộ duy nhất (khác CUSTOMER)",
+            "example": "CUSTOMER_SUPPORT"
+          }
+        },
+        "required": [
+          "email",
+          "displayName",
+          "role"
+        ]
+      },
+      "AdminCreateStaffResponseDto": {
+        "type": "object",
+        "properties": {
+          "staff": {
+            "$ref": "#/components/schemas/AdminStaffSummaryDto"
+          },
+          "temporaryPassword": {
+            "type": "string",
+            "example": "Kx8#mP2$qR5vTz4@",
+            "description": "Mật khẩu ngẫu nhiên được hệ thống tự sinh để Admin copy gửi nhân viên."
+          }
+        },
+        "required": [
+          "staff",
+          "temporaryPassword"
+        ]
+      },
+      "AdminResetStaffPasswordDto": {
+        "type": "object",
+        "properties": {
+          "newPassword": {
+            "type": "string",
+            "example": "NewPass#Secure2026!",
+            "minLength": 8
+          }
+        },
+        "required": [
+          "newPassword"
+        ]
+      },
+      "AdminResetStaffPasswordResponseDto": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "example": "Reset mật khẩu nhân viên thành công"
+          }
+        },
+        "required": [
+          "message"
+        ]
+      },
+      "CreateRoleDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "UpdateRoleDto": {
+        "type": "object",
+        "properties": {}
       },
       "CursorPageMetaDto": {
         "type": "object",
@@ -5203,6 +8336,11 @@
             "type": "boolean",
             "description": "In stock now (onHand above 0; units held for orders are not taken off). Only in the public endpoints."
           },
+          "imageUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "URL ảnh biến thể (Cloudinary)"
+          },
           "attributes": {
             "type": "object"
           }
@@ -5224,6 +8362,11 @@
           },
           "categoryId": {
             "type": "string"
+          },
+          "categoryName": {
+            "type": "string",
+            "nullable": true,
+            "description": "Tên danh mục sản phẩm"
           },
           "name": {
             "type": "string"
@@ -5255,6 +8398,14 @@
           "thumbnail": {
             "type": "string",
             "nullable": true
+          },
+          "images": {
+            "default": [],
+            "description": "Thư viện ảnh sản phẩm (Cloudinary)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "status": {
             "type": "string"
@@ -5295,6 +8446,7 @@
           "id",
           "categoryId",
           "name",
+          "images",
           "status",
           "skus",
           "minPrice",
@@ -5322,6 +8474,100 @@
           "categoryId",
           "name",
           "count"
+        ]
+      },
+      "CategorySuggestItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "seed_cat_laptops",
+            "description": "ID định danh danh mục"
+          },
+          "name": {
+            "type": "string",
+            "example": "Thời Trang Nam",
+            "description": "Tên danh mục có nhiều sản phẩm khớp"
+          },
+          "count": {
+            "type": "number",
+            "example": 42,
+            "description": "Số sản phẩm trong danh mục này"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "count"
+        ]
+      },
+      "ProductSuggestPreviewDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "prod_01h8x...",
+            "description": "ID sản phẩm"
+          },
+          "name": {
+            "type": "string",
+            "example": "Áo polo nam thể thao thoáng khí",
+            "description": "Tên sản phẩm"
+          },
+          "slug": {
+            "type": "object",
+            "example": "ao-polo-nam-the-thao",
+            "nullable": true,
+            "description": "Slug sản phẩm"
+          },
+          "thumbnail": {
+            "type": "object",
+            "example": "https://cdn.example.com/polo.jpg",
+            "nullable": true,
+            "description": "Ảnh đại diện"
+          },
+          "minPrice": {
+            "type": "object",
+            "example": 189000,
+            "nullable": true,
+            "description": "Giá bán thấp nhất của sản phẩm"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "slug",
+          "thumbnail",
+          "minPrice"
+        ]
+      },
+      "ProductSuggestResponseDto": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "example": "ao po",
+            "description": "Từ khóa người dùng đang nhập"
+          },
+          "categories": {
+            "description": "Danh sách các danh mục đề xuất liên quan",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CategorySuggestItemDto"
+            }
+          },
+          "products": {
+            "description": "Top các sản phẩm xem trước hiển thị tức thì",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductSuggestPreviewDto"
+            }
+          }
+        },
+        "required": [
+          "query",
+          "categories",
+          "products"
         ]
       },
       "CategoryResponseDto": {
@@ -5417,6 +8663,12 @@
             "example": "8931234567890",
             "description": "Mã vạch (Barcode)",
             "maxLength": 100
+          },
+          "imageUrl": {
+            "type": "string",
+            "example": "https://res.cloudinary.com/demo/image/upload/sample.jpg",
+            "description": "URL ảnh biến thể (Cloudinary)",
+            "maxLength": 500
           }
         },
         "required": [
@@ -5452,6 +8704,16 @@
             "description": "URL ảnh đại diện",
             "maxLength": 500
           },
+          "images": {
+            "example": [
+              "https://res.cloudinary.com/.../img1.jpg"
+            ],
+            "description": "Danh sách URL ảnh gallery bổ sung",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "skus": {
             "description": "Danh sách các phiên bản (SKU) của sản phẩm",
             "type": "array",
@@ -5468,6 +8730,10 @@
       "UpdateProductDto": {
         "type": "object",
         "properties": {
+          "categoryId": {
+            "type": "string",
+            "description": "ID danh mục sản phẩm mới"
+          },
           "name": {
             "type": "string",
             "maxLength": 255
@@ -5479,6 +8745,16 @@
           "thumbnail": {
             "type": "string",
             "maxLength": 500
+          },
+          "images": {
+            "example": [
+              "https://res.cloudinary.com/.../img1.jpg"
+            ],
+            "description": "Danh sách URL ảnh gallery bổ sung",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -5502,6 +8778,12 @@
           "barcode": {
             "type": "string",
             "maxLength": 100
+          },
+          "imageUrl": {
+            "type": "string",
+            "example": "https://res.cloudinary.com/demo/image/upload/sample.jpg",
+            "description": "URL ảnh biến thể (Cloudinary)",
+            "maxLength": 500
           }
         },
         "required": [
@@ -5527,6 +8809,17 @@
         "required": [
           "price"
         ]
+      },
+      "UpdateSkuImageDto": {
+        "type": "object",
+        "properties": {
+          "imageUrl": {
+            "type": "object",
+            "maxLength": 500,
+            "nullable": true,
+            "description": "URL ảnh biến thể (Cloudinary hoặc null/empty để gỡ ảnh)"
+          }
+        }
       },
       "CreateCategoryDto": {
         "type": "object",
@@ -5569,6 +8862,155 @@
           }
         }
       },
+      "CsvImportAcceptedResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "ID định danh phiên import (Snowflake ID)"
+          },
+          "resourceType": {
+            "type": "string",
+            "enum": [
+              "SPU",
+              "SKU",
+              "VOUCHER"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "QUEUED",
+              "RUNNING",
+              "SUCCEEDED",
+              "FAILED",
+              "CANCELLED"
+            ],
+            "example": "QUEUED"
+          },
+          "message": {
+            "type": "string",
+            "example": "File CSV hợp lệ và đã được đưa vào hàng đợi xử lý ngầm"
+          },
+          "statusUrl": {
+            "type": "string",
+            "example": "/api/v1/admin/imports/123456789",
+            "description": "URL dùng để polling kiểm tra tiến độ xử lý"
+          },
+          "retryAfterSeconds": {
+            "type": "number",
+            "example": 5,
+            "description": "Thời gian đề xuất polling lại (giây)"
+          }
+        },
+        "required": [
+          "id",
+          "resourceType",
+          "status",
+          "message",
+          "statusUrl",
+          "retryAfterSeconds"
+        ]
+      },
+      "CsvImportStatusResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "ID phiên import"
+          },
+          "adminId": {
+            "type": "string",
+            "description": "Admin ID thực hiện upload"
+          },
+          "resourceType": {
+            "type": "string",
+            "enum": [
+              "SPU",
+              "SKU",
+              "VOUCHER"
+            ]
+          },
+          "filename": {
+            "type": "string",
+            "description": "Tên file CSV gốc"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "QUEUED",
+              "RUNNING",
+              "SUCCEEDED",
+              "FAILED",
+              "CANCELLED"
+            ]
+          },
+          "onRowError": {
+            "type": "string",
+            "enum": [
+              "SKIP_ROW",
+              "REJECT_FILE"
+            ]
+          },
+          "totalRows": {
+            "type": "number",
+            "description": "Tổng số dòng dữ liệu"
+          },
+          "processedRows": {
+            "type": "number",
+            "description": "Số dòng đã quét qua"
+          },
+          "importedRows": {
+            "type": "number",
+            "description": "Số dòng import thành công"
+          },
+          "errorRows": {
+            "type": "number",
+            "description": "Số dòng lỗi"
+          },
+          "progressPercentage": {
+            "type": "number",
+            "description": "Tiến độ hoàn thành (%)"
+          },
+          "checkpointRow": {
+            "type": "number",
+            "description": "Checkpoint dòng cuối cùng đã commit"
+          },
+          "errorReportUrl": {
+            "type": "object",
+            "nullable": true,
+            "description": "URL tải file CSV chi tiết các dòng lỗi (nếu có)",
+            "example": "/api/v1/admin/imports/123456789/errors"
+          },
+          "errorMessage": {
+            "type": "object",
+            "nullable": true
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "finishedAt": {
+            "type": "object",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "adminId",
+          "resourceType",
+          "filename",
+          "status",
+          "onRowError",
+          "totalRows",
+          "processedRows",
+          "importedRows",
+          "errorRows",
+          "progressPercentage",
+          "checkpointRow",
+          "createdAt"
+        ]
+      },
       "AdminInventoryItemDto": {
         "type": "object",
         "properties": {
@@ -5587,6 +9029,10 @@
           "productName": {
             "type": "string",
             "description": "Parent product name"
+          },
+          "productThumbnail": {
+            "type": "object",
+            "description": "Parent product thumbnail URL"
           },
           "totalStock": {
             "type": "number",
@@ -5788,6 +9234,88 @@
           "skuId",
           "quantity",
           "addedPrice"
+        ]
+      },
+      "MergeCartItemDto": {
+        "type": "object",
+        "properties": {
+          "skuId": {
+            "type": "string",
+            "description": "A SKU of the guest cart",
+            "example": "seed_sku_flash"
+          },
+          "quantity": {
+            "type": "number",
+            "description": "Units the guest cart holds (ADDED to what the cart has)",
+            "example": 1
+          }
+        },
+        "required": [
+          "skuId",
+          "quantity"
+        ]
+      },
+      "MergeCartDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "The guest cart, 1 to 50 items",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MergeCartItemDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "MergeCartResultItemDto": {
+        "type": "object",
+        "properties": {
+          "skuId": {
+            "type": "string"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "merged",
+              "capped",
+              "unavailable",
+              "cartFull"
+            ],
+            "description": "merged: added in full; capped: added, the line held at 99; unavailable: not on sale, skipped; cartFull: a new item but the cart already has 50 lines, skipped"
+          },
+          "quantity": {
+            "type": "number",
+            "nullable": true,
+            "description": "Units of the line after the merge; null when skipped"
+          }
+        },
+        "required": [
+          "skuId",
+          "outcome",
+          "quantity"
+        ]
+      },
+      "MergeCartResponseDto": {
+        "type": "object",
+        "properties": {
+          "results": {
+            "description": "One per SKU, in the order of the request",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MergeCartResultItemDto"
+            }
+          },
+          "lineCount": {
+            "type": "number",
+            "description": "Lines in the cart after the merge"
+          }
+        },
+        "required": [
+          "results",
+          "lineCount"
         ]
       },
       "SetCartItemQuantityDto": {
@@ -5993,7 +9521,11 @@
           },
           "total": {
             "type": "number",
-            "description": "What the customer pays: the subtotal minus the discount"
+            "description": "What the customer pays: the subtotal minus the discount plus shipping"
+          },
+          "shippingFee": {
+            "type": "number",
+            "description": "Shipping fee charged for carrier delivery"
           },
           "items": {
             "type": "array",
@@ -6029,6 +9561,7 @@
           "discountAmount",
           "voucherCode",
           "total",
+          "shippingFee",
           "items",
           "shippingAddress",
           "expiresAt",
@@ -6311,6 +9844,11 @@
             "type": "number",
             "description": "Discount amount as number"
           },
+          "shippingFee": {
+            "type": "number",
+            "description": "Shipping fee as number",
+            "example": 35000
+          },
           "voucherCode": {
             "type": "string",
             "nullable": true
@@ -6327,6 +9865,10 @@
           },
           "shippingAddress": {
             "$ref": "#/components/schemas/ShippingAddressResponseDto"
+          },
+          "shipment": {
+            "type": "object",
+            "description": "Shipment info from carrier"
           },
           "expiresAt": {
             "format": "date-time",
@@ -6369,6 +9911,44 @@
             "type": "string",
             "description": "Reason for cancelling the order",
             "example": "Khách hàng yêu cầu hủy qua điện thoại"
+          }
+        }
+      },
+      "AdminShipOrderDto": {
+        "type": "object",
+        "properties": {
+          "weightInGrams": {
+            "type": "number",
+            "description": "Weight in grams",
+            "example": 500
+          },
+          "length": {
+            "type": "number",
+            "description": "Length in cm",
+            "example": 20
+          },
+          "width": {
+            "type": "number",
+            "description": "Width in cm",
+            "example": 15
+          },
+          "height": {
+            "type": "number",
+            "description": "Height in cm",
+            "example": 10
+          },
+          "note": {
+            "type": "string",
+            "description": "Note for delivery"
+          },
+          "requiredNote": {
+            "type": "string",
+            "enum": [
+              "CHOXEMHANGKHONGTHU",
+              "CHOTHUBANG",
+              "KHONGCHOXEMHANG"
+            ],
+            "description": "Inspection policy"
           }
         }
       },
@@ -6439,33 +10019,6 @@
           "usable",
           "reason",
           "discountAmount"
-        ]
-      },
-      "CalculateShippingFeeDto": {
-        "type": "object",
-        "properties": {
-          "addressId": {
-            "type": "string",
-            "description": "ID của địa chỉ đã lưu trong sổ địa chỉ người dùng",
-            "example": "d9b2d63d-a232-4751-bb5c-48615b88e100"
-          },
-          "wardCode": {
-            "type": "string",
-            "description": "Mã phường/xã (chuẩn GSO) khi chọn địa chỉ mới",
-            "example": "26740"
-          }
-        }
-      },
-      "CalculateShippingFeeResponseDto": {
-        "type": "object",
-        "properties": {
-          "shippingFee": {
-            "type": "number",
-            "example": 35000
-          }
-        },
-        "required": [
-          "shippingFee"
         ]
       },
       "PreviewVoucherDto": {
@@ -6761,6 +10314,26 @@
           "active"
         ]
       },
+      "CalculateShippingFeeDto": {
+        "type": "object",
+        "properties": {
+          "addressId": {
+            "type": "string",
+            "description": "ID của địa chỉ đã lưu trong sổ địa chỉ người dùng",
+            "example": "d9b2d63d-a232-4751-bb5c-48615b88e100"
+          },
+          "wardCode": {
+            "type": "string",
+            "description": "Mã phường/xã (chuẩn GSO) khi chọn địa chỉ mới",
+            "example": "26740"
+          },
+          "weightInGrams": {
+            "type": "number",
+            "description": "Tổng khối lượng kiện hàng (gram), mặc định 500g",
+            "example": 750
+          }
+        }
+      },
       "PaymentResponseDto": {
         "type": "object",
         "properties": {
@@ -6990,6 +10563,241 @@
           "soldCount",
           "revenue"
         ]
+      },
+      "TriggerBackupDto": {
+        "type": "object",
+        "properties": {
+          "notes": {
+            "type": "string",
+            "description": "Ghi chú cho phiên sao lưu",
+            "example": "Sao lưu trước khi nâng cấp hệ thống"
+          }
+        }
+      },
+      "DatabaseBackupResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "ID định danh duy nhất (Snowflake)"
+          },
+          "filename": {
+            "type": "string",
+            "description": "Tên file sao lưu (.dump)"
+          },
+          "fileSizeBytes": {
+            "type": "string",
+            "description": "Dung lượng file tính bằng bytes"
+          },
+          "checksum": {
+            "type": "object",
+            "description": "Mã băm SHA-256 kiểm tra toàn vẹn file"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "IN_PROGRESS",
+              "COMPLETED",
+              "FAILED"
+            ],
+            "description": "Trạng thái sao lưu"
+          },
+          "triggerType": {
+            "type": "string",
+            "enum": [
+              "MANUAL",
+              "SCHEDULED"
+            ],
+            "description": "Hình thức kích hoạt"
+          },
+          "storageDriver": {
+            "type": "string",
+            "description": "Driver lưu trữ (local hoặc r2)"
+          },
+          "errorMessage": {
+            "type": "object",
+            "description": "Thông báo lỗi nếu thất bại"
+          },
+          "createdById": {
+            "type": "object",
+            "description": "ID người tạo (nếu kích hoạt thủ công)"
+          },
+          "notes": {
+            "type": "object",
+            "description": "Ghi chú thêm"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Thời điểm bắt đầu tạo"
+          },
+          "completedAt": {
+            "type": "object",
+            "description": "Thời điểm hoàn thành"
+          }
+        },
+        "required": [
+          "id",
+          "filename",
+          "fileSizeBytes",
+          "status",
+          "triggerType",
+          "storageDriver",
+          "createdAt"
+        ]
+      },
+      "BackupDownloadUrlResponseDto": {
+        "type": "object",
+        "properties": {
+          "downloadUrl": {
+            "type": "string",
+            "description": "Đường dẫn tải file sao lưu (Pre-signed URL Cloudflare R2 hoặc URL file nội bộ)",
+            "example": "https://r2.cloudflarestorage.com/backups/backup-ecom_db-20261112.dump?token=..."
+          },
+          "filename": {
+            "type": "string",
+            "description": "Tên file sao lưu (.dump)"
+          },
+          "fileSizeBytes": {
+            "type": "string",
+            "description": "Dung lượng file tính bằng bytes"
+          },
+          "expiresInSeconds": {
+            "type": "number",
+            "description": "Thời gian hiệu lực của URL tính bằng giây",
+            "example": 900
+          }
+        },
+        "required": [
+          "downloadUrl",
+          "filename",
+          "fileSizeBytes",
+          "expiresInSeconds"
+        ]
+      },
+      "AiChatRequestDto": {
+        "type": "object",
+        "properties": {
+          "prompt": {
+            "type": "string",
+            "description": "Câu hỏi hoặc chỉ thị gửi tới AI Assistant"
+          },
+          "sessionId": {
+            "type": "string",
+            "description": "UUID phiên chat để tiếp tục hội thoại"
+          },
+          "imageUrl": {
+            "type": "string",
+            "description": "URL ảnh đã upload (khuyên dùng thay Base64)"
+          },
+          "imageBase64": {
+            "type": "string",
+            "description": "Dữ liệu ảnh Base64 (tổng body <= 1MB)"
+          },
+          "images": {
+            "maxItems": 5,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "channelType": {
+            "type": "string",
+            "example": "web"
+          },
+          "sessionType": {
+            "type": "string",
+            "example": "direct"
+          }
+        },
+        "required": [
+          "prompt"
+        ]
+      },
+      "AiStopRequestDto": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "description": "UUID phiên chat đang chạy"
+          },
+          "messageId": {
+            "type": "string",
+            "description": "ID tin nhắn phản hồi cần dừng"
+          }
+        },
+        "required": [
+          "sessionId",
+          "messageId"
+        ]
+      },
+      "AiApproveRequestDto": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          },
+          "messageId": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "reject"
+            ]
+          },
+          "selectedCandidateId": {
+            "type": "string"
+          },
+          "selectedProvider": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sessionId",
+          "messageId",
+          "action"
+        ]
+      },
+      "ReuploadKnowledgeDocDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "Cập nhật tiêu đề mới nếu muốn"
+          }
+        }
+      },
+      "UpdateKnowledgeDocDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "audience": {
+            "type": "string",
+            "enum": [
+              "STOREFRONT",
+              "ADMIN_OPS",
+              "ALL"
+            ]
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "POLICY",
+              "SHIPPING",
+              "PAYMENT",
+              "SIZE_GUIDE",
+              "OPS_SOP",
+              "SYSTEM_GUIDE"
+            ]
+          },
+          "isPublished": {
+            "type": "boolean"
+          }
+        }
       }
     }
   }

@@ -7,7 +7,8 @@ import {
   DropdownMenuItem,
   DropdownMenuDivider,
 } from "@ecom/ui";
-import { useAuth } from "@/features/auth";
+import { useAuth, useHasSession } from "@/features/auth";
+import { useCartCount } from "@/hooks/common/useCartCount.ts";
 import { getUserAvatarInfo } from "@/utils/user.ts";
 import { formatCartAriaLabel } from "@/utils/cart.ts";
 import { Icon } from "@/components/common/Icon.tsx";
@@ -43,7 +44,10 @@ const CartButton = memo(function CartButton({ cartCount }: CartButtonProps) {
 });
 
 export function Header() {
-  const { status, user, cartCount, logout } = useAuth();
+  const { status, user, logout } = useAuth();
+  // Asked as soon as there is a login, together with /users/me, not after it (AC-3 of the
+  // performance work); a guest counts the cart kept in this browser (AC-21)
+  const { cartCount } = useCartCount(useHasSession());
   const navigate = useNavigate();
   const { displayName, initial, avatarUrl } = getUserAvatarInfo(user);
 

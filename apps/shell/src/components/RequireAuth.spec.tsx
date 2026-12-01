@@ -17,7 +17,6 @@ function renderWithAuth(
       authStatus === "signedIn"
         ? { id: "1", role: "CUSTOMER", displayName: "User" }
         : null,
-    cartCount: 0,
     login: vi.fn(),
     logout: vi.fn(),
   };

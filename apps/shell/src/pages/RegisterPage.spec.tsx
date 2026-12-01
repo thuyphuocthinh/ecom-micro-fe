@@ -33,7 +33,6 @@ function renderRegisterPage() {
   const fullValue: AuthContextValue = {
     status: "guest",
     user: null,
-    cartCount: 0,
     login: mockLogin,
     logout: vi.fn(),
   };

@@ -30,7 +30,6 @@ function renderHeader() {
         value={{
           status: "guest",
           user: null,
-          cartCount: 0,
           login: vi.fn(),
           logout: vi.fn(),
         }}

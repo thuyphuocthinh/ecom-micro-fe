@@ -79,7 +79,6 @@ function createAuthContext(): AuthContextValue {
   return {
     status: "signedIn",
     user: mockUser,
-    cartCount: 0,
     login: vi.fn(),
     logout: vi.fn(),
   };

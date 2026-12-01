@@ -1,15 +1,72 @@
+import { storefrontEvents } from "@ecom/api";
+
 export const GUEST_CART_STORAGE_KEY = "ecom_guest_cart";
 
-export function getGuestCartCount(): number {
-  if (typeof window === "undefined") return 0;
+/** The most items the server cart takes in one merge (its line limit). */
+export const MAX_GUEST_MERGE_LINES = 50;
+/** The most units of one item the merge endpoint accepts (the cart then holds it at 99). */
+const MAX_GUEST_MERGE_QUANTITY = 1000;
+
+export interface GuestCartLine {
+  skuId: string;
+  quantity: number;
+}
+
+/** The raw guest cart array, or null when there is none or it cannot be read. */
+function readGuestCart(): unknown[] | null {
+  if (typeof window === "undefined") return null;
   try {
     const raw = localStorage.getItem(GUEST_CART_STORAGE_KEY);
-    if (!raw) return 0;
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.length : 0;
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : null;
   } catch {
-    return 0;
+    return null; // blocked storage or broken JSON
   }
+}
+
+export function getGuestCartCount(): number {
+  return readGuestCart()?.length ?? 0;
+}
+
+/**
+ * The guest cart as `{ skuId, quantity }` for `POST /cart/merge`: lines that are not what the apps
+ * write are left out, the same SKU twice counts once (units added up), units are kept within what
+ * the endpoint accepts. `dropped` says how many lines did not fit in one merge.
+ */
+export function readGuestCartLines(): {
+  lines: GuestCartLine[];
+  dropped: number;
+} {
+  const bySku = new Map<string, number>();
+  for (const item of readGuestCart() ?? []) {
+    if (typeof item !== "object" || item === null) continue;
+    const { skuId, quantity } = item as Record<string, unknown>;
+    if (typeof skuId !== "string" || skuId.length === 0 || skuId.length > 100)
+      continue;
+    if (!Number.isInteger(quantity) || (quantity as number) < 1) continue;
+    bySku.set(skuId, (bySku.get(skuId) ?? 0) + (quantity as number));
+  }
+
+  const all = [...bySku].map(([skuId, quantity]) => ({
+    skuId,
+    quantity: Math.min(quantity, MAX_GUEST_MERGE_QUANTITY),
+  }));
+  return {
+    lines: all.slice(0, MAX_GUEST_MERGE_LINES),
+    dropped: Math.max(0, all.length - MAX_GUEST_MERGE_LINES),
+  };
+}
+
+/** Forgets the guest cart and tells every app the cart changed. */
+export function clearGuestCart(): void {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.removeItem(GUEST_CART_STORAGE_KEY);
+  } catch {
+    return; // blocked storage: there was nothing to forget
+  }
+  storefrontEvents.cart.emitChanged();
 }
 
 /**

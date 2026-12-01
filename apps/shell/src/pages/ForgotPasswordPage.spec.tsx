@@ -31,7 +31,6 @@ function renderForgotPasswordPage() {
   const fullValue: AuthContextValue = {
     status: "guest",
     user: null,
-    cartCount: 0,
     login: vi.fn(),
     logout: vi.fn(),
   };

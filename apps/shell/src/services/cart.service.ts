@@ -12,4 +12,16 @@ export const cartService = {
       body: { skuId, quantity },
     });
   },
+
+  /**
+   * Merges the guest cart into the signed-in customer's cart in one call. `silent`: the shell says
+   * itself what went wrong (the login still succeeds). The same key is sent on a retry.
+   */
+  merge(items: { skuId: string; quantity: number }[], idempotencyKey: string) {
+    return api.post("/cart/merge", {
+      body: { items },
+      idempotencyKey,
+      silent: true,
+    });
+  },
 };

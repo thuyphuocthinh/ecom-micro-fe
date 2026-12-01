@@ -21,6 +21,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/test-shutdown": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Test graceful shutdown with simulated in-flight delay */
+        get: operations["AppController_testShutdown"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users/me": {
         parameters: {
             query?: never;
@@ -332,6 +349,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Login to Backoffice Admin Portal (Staff & Admin accounts only)
+         * @description Verifies credentials and ensures the account has administrative privileges before issuing session tokens.
+         */
+        post: operations["AdminAuthController_login"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/auth/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Refresh admin access token */
+        post: operations["AdminAuthController_refresh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Logout and invalidate current admin session */
+        post: operations["AdminAuthController_logout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/auth/change-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change password for logged-in admin / staff account
+         * @description Requires current password. Automatically revokes sessions on other devices while preserving current session.
+         */
+        post: operations["AdminAuthController_changePassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/sessions": {
         parameters: {
             query?: never;
@@ -418,6 +509,151 @@ export interface paths {
          * @description An account that has a password must send it as `currentPassword` (a stolen access token alone cannot add a way to log in). The owner is emailed.
          */
         post: operations["GoogleAuthController_link"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/facebook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign in (or sign up) with a Facebook User Access Token
+         * @description Send the `accessToken` that Facebook JavaScript SDK gives the page. A new person gets an account; a person whose Facebook account is linked is logged in; a person whose verified email matches gets Facebook linked automatically (and an email notice).
+         */
+        post: operations["FacebookAuthController_login"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/oauth/{provider}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Start OAuth 2.0 / OIDC login flow (Popup Mode)
+         * @description Creates a transient PKCE + state (+ OIDC nonce) transaction in Redis, sets an HttpOnly SameSite=Lax cookie, and redirects the popup to the provider authorization screen.
+         */
+        get: operations["OAuthController_start"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/oauth/{provider}/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Handle OAuth 2.0 / OIDC provider callback
+         * @description Validates state & cookie, exchanges authorization code server-to-server, resolves or creates the account, issues internal session tokens behind a one-time exchange code, and redirects the popup back to FE /auth/callback.
+         */
+        get: operations["OAuthController_callback"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/oauth/exchange": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Exchange a one-time OAuth handoff code for internal JWT tokens */
+        post: operations["OAuthController_exchange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lấy hồ sơ quản trị viên hiện tại kèm vai trò và quyền hạt nhân */
+        get: operations["AdminUserController_getMe"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/customers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List customers only (role = CUSTOMER) with numbered pagination */
+        get: operations["AdminUserController_listCustomers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/staff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List internal staff and admin accounts (excluding CUSTOMER) */
+        get: operations["AdminUserController_listStaff"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/staff/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get full detail of an internal staff member */
+        get: operations["AdminUserController_getStaffDetail"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -512,6 +748,231 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/customers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List customers only (role = CUSTOMER) with numbered pagination */
+        get: operations["AdminCustomerController_listCustomers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/customers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get full detail of a customer */
+        get: operations["AdminCustomerController_getCustomerDetail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/customers/{id}/suspend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Suspend a customer account */
+        post: operations["AdminCustomerController_suspend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/customers/{id}/reinstate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reinstate a suspended customer account */
+        post: operations["AdminCustomerController_reinstate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/staff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List internal staff and admin accounts (excluding CUSTOMER) */
+        get: operations["AdminStaffController_listStaff"];
+        put?: never;
+        /** Tạo tài khoản nhân viên mới (Hệ thống tự sinh mật khẩu tạm) */
+        post: operations["AdminStaffController_createStaff"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/staff/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get full detail of an internal staff member */
+        get: operations["AdminStaffController_getStaffDetail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/staff/{id}/role": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update staff member role */
+        patch: operations["AdminStaffController_updateStaffRole"];
+        trace?: never;
+    };
+    "/api/v1/admin/staff/{id}/suspend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Suspend a staff member account */
+        post: operations["AdminStaffController_suspend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/staff/{id}/reinstate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reinstate a suspended staff member account */
+        post: operations["AdminStaffController_reinstate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/staff/{id}/reset-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Admin đặt lại mật khẩu cho nhân viên (Revoke toàn bộ phiên đăng nhập) */
+        post: operations["AdminStaffController_resetPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/permissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lấy cây danh mục quyền phân nhóm theo module */
+        get: operations["AdminRoleController_listPermissions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lấy danh sách các vai trò kèm thống kê */
+        get: operations["AdminRoleController_listRoles"];
+        put?: never;
+        /** Tạo vai trò tùy biến mới */
+        post: operations["AdminRoleController_createRole"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/roles/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Xem chi tiết vai trò và danh sách quyền được gán */
+        get: operations["AdminRoleController_getRole"];
+        /** Cập nhật thông tin và danh sách quyền của vai trò */
+        put: operations["AdminRoleController_updateRole"];
+        post?: never;
+        /** Xóa vai trò tùy biến */
+        delete: operations["AdminRoleController_deleteRole"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/catalog/products": {
         parameters: {
             query?: never;
@@ -552,15 +1013,18 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/catalog/products/sitemap-data": {
+    "/api/v1/catalog/products/suggest": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Get product sitemap data for SSR & search engine indexing */
-        get: operations["ProductController_getSitemapData"];
+        /**
+         * Shopee-style autocomplete search suggestions
+         * @description Returns matching category facets and instant product previews as the user types.
+         */
+        get: operations["ProductController_suggest"];
         put?: never;
         post?: never;
         delete?: never;
@@ -707,6 +1171,40 @@ export interface paths {
         patch: operations["AdminProductController_unpublishProduct"];
         trace?: never;
     };
+    "/api/v1/admin/catalog/products/upload-image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tải 1 file ảnh trực tiếp lên Cloudinary (Thumbnail hoặc SKU Image) */
+        post: operations["AdminProductController_uploadImage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/catalog/products/upload-images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tải nhiều file ảnh lên Cloudinary (Thư viện Gallery sản phẩm) */
+        post: operations["AdminProductController_uploadImages"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/catalog/products/{id}/skus": {
         parameters: {
             query?: never;
@@ -756,6 +1254,23 @@ export interface paths {
         head?: never;
         /** Update price of a SKU */
         patch: operations["AdminProductController_updateSkuPrice"];
+        trace?: never;
+    };
+    "/api/v1/admin/catalog/products/{id}/skus/{skuId}/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update image of a SKU */
+        patch: operations["AdminProductController_updateSkuImage"];
         trace?: never;
     };
     "/api/v1/admin/catalog/categories": {
@@ -808,6 +1323,60 @@ export interface paths {
         head?: never;
         /** Move a category to a new parent */
         patch: operations["AdminCategoryController_moveCategory"];
+        trace?: never;
+    };
+    "/api/v1/admin/imports/{resourceType}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload file CSV hàng loạt cho SPU, SKU hoặc VOUCHER (Admin Only)
+         * @description Fast header validation trong < 100ms. Trả về ngay HTTP 202 Accepted kèm URL polling tiến độ.
+         */
+        post: operations["AdminImportController_uploadImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/imports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Kiểm tra tiến độ import CSV theo thời gian thực (Admin Only) */
+        get: operations["AdminImportController_getStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/imports/{id}/errors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tải file CSV báo cáo chi tiết các dòng bị lỗi (Admin Only) */
+        get: operations["AdminImportController_downloadErrors"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/catalog/sitemap-data": {
@@ -930,6 +1499,23 @@ export interface paths {
         put?: never;
         /** Add units of a SKU to the cart (added to what is already there, so sending it twice adds twice) */
         post: operations["CartController_add"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cart/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Merge a guest cart into my cart in one step (units added up; a limit skips or holds an item instead of refusing the request) */
+        post: operations["CartController_merge"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1096,7 +1682,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Export orders matching filters as CSV (UTF-8 BOM) */
+        /** Export orders matching filters as CSV (UTF-8 BOM Streaming) */
         get: operations["AdminOrderController_exportCsv"];
         put?: never;
         post?: never;
@@ -1211,23 +1797,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/shipping/calculate-fee": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Tính phí giao hàng ước tính tại màn Checkout */
-        post: operations["ShippingController_calculateFee"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/admin/vouchers": {
         parameters: {
             query?: never;
@@ -1297,6 +1866,40 @@ export interface paths {
         head?: never;
         /** Toggle voucher active status */
         patch: operations["AdminVoucherController_updateStatus"];
+        trace?: never;
+    };
+    "/api/v1/shipping/calculate-fee": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tính phí giao hàng ước tính tại màn Checkout */
+        post: operations["ShippingController_calculateFee"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shipping/webhook/ghn": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Webhook cập nhật trạng thái vận đơn từ GHN */
+        post: operations["ShippingWebhookController_handleGhnWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/orders/{orderId}/payments": {
@@ -1425,6 +2028,366 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/backups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lấy danh sách các bản sao lưu với phân trang và bộ lọc */
+        get: operations["AdminBackupController_listBackups"];
+        put?: never;
+        /** Kích hoạt một phiên sao lưu cơ sở dữ liệu thủ công (chạy ngầm) */
+        post: operations["AdminBackupController_triggerBackup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/backups/{id}/download-url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lấy URL tải file sao lưu an toàn (Pre-signed URL R2 hoặc endpoint stream nội bộ) */
+        get: operations["AdminBackupController_getDownloadUrl"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/backups/{id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Stream file sao lưu nhị phân (.dump) cho lưu trữ cục bộ Local */
+        get: operations["AdminBackupController_streamLocalFile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/backups/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Xóa một bản sao lưu khỏi hệ thống và kho lưu trữ */
+        delete: operations["AdminBackupController_deleteBackup"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/guest/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Guest storefront AI chat (public catalog read-only) */
+        post: operations["AiChatController_guestChat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/guest/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stop active guest AI stream turn */
+        post: operations["AiChatController_guestStop"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Customer AI chat with Scoped Delegation Token */
+        post: operations["AiChatController_customerChat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve/Reject HITL action with freshly minted Delegation Token */
+        post: operations["AiChatController_customerApprove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stop active customer AI stream turn */
+        post: operations["AiChatController_customerStop"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Reconnect to an active AI SSE stream */
+        get: operations["AiChatController_reconnectStream"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get AI chat history for a session */
+        get: operations["AiChatController_getHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ai/orders/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ops Orders Copilot chat */
+        post: operations["AiChatController_opsOrdersChat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ai/inventory/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ops Inventory Copilot chat */
+        post: operations["AiChatController_opsInventoryChat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ai/analytics/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ops Analytics Copilot chat */
+        post: operations["AiChatController_opsAnalyticsChat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ai/all/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ops Cross-Domain AI chat (Orders + Inventory + Analytics by RBAC) */
+        post: operations["AiChatController_opsAllChat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ai/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ops Copilot HITL approval with live granted scopes */
+        post: operations["AiChatController_opsApprove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ai/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stop active Ops Copilot AI stream turn */
+        post: operations["AiChatController_opsStop"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/knowledge-docs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Danh sách tài liệu tri thức RAG (Admin) */
+        get: operations["AdminKnowledgeController_listDocuments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/knowledge-docs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chi tiết tài liệu kèm danh sách chunks đã trích xuất */
+        get: operations["AdminKnowledgeController_getDocumentDetail"];
+        put?: never;
+        post?: never;
+        /** Xóa tài liệu tri thức và toàn bộ chunks */
+        delete: operations["AdminKnowledgeController_deleteDocument"];
+        options?: never;
+        head?: never;
+        /** Cập nhật tiêu đề, phạm vi, danh mục hoặc trạng thái xuất bản */
+        patch: operations["AdminKnowledgeController_updateDocument"];
+        trace?: never;
+    };
+    "/api/v1/admin/knowledge-docs/upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload file .pdf / .md / .txt để tách chunk và nạp tri thức RAG */
+        post: operations["AdminKnowledgeController_uploadDocument"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/knowledge-docs/{id}/reupload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload file mới thay thế toàn bộ chunks của tài liệu cũ */
+        post: operations["AdminKnowledgeController_reuploadDocument"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1436,7 +2399,7 @@ export interface components {
              * @description User role
              * @enum {string}
              */
-            role: "CUSTOMER" | "ADMIN";
+            role: "CUSTOMER" | "ADMIN" | "SUPER_ADMIN" | "OPS_MANAGER" | "CATALOG_MANAGER" | "WAREHOUSE_STAFF" | "ORDER_PROCESSOR" | "MARKETING_STAFF" | "CUSTOMER_SUPPORT";
             /** @description User display name */
             displayName?: string | null;
             /** @description User avatar URL */
@@ -1667,6 +2630,21 @@ export interface components {
             /** @description Ignored. Kept so existing clients keep working. */
             refreshToken?: string;
         };
+        AdminLoginDto: {
+            /**
+             * @description Admin/Staff email address
+             * @example superadmin@ecom.local
+             */
+            email: string;
+            /** @example AdminPassword123! */
+            password: string;
+        };
+        AdminAuthResponseDto: {
+            /** @description JWT Access Token with administrative privilege */
+            accessToken: string;
+            /** @description Opaque Refresh Token */
+            refreshToken: string;
+        };
         SessionResponseDto: {
             /** @description Session ID */
             id: string;
@@ -1712,6 +2690,55 @@ export interface components {
             /** @description The password of the account. Required when the account has one: it proves the owner is asking, which a stolen access token cannot */
             currentPassword?: string;
         };
+        FacebookTokenDto: {
+            /**
+             * @description The User Access Token received from Facebook JavaScript SDK / Login Dialog
+             * @example EAABsbCS1iHgBA...
+             */
+            accessToken: string;
+        };
+        FacebookLoginResponseDto: {
+            /** @description JWT Access Token */
+            accessToken: string;
+            /** @description Opaque Refresh Token */
+            refreshToken: string;
+            /** @description True when this sign-in created the account (a good moment to ask for a profile) */
+            isNewUser: boolean;
+        };
+        OAuthExchangeDto: {
+            /** @description Short-lived single-use exchange code returned to FE /auth/callback */
+            code: string;
+        };
+        OAuthExchangeResponseDto: {
+            /** @description JWT Access Token */
+            accessToken: string;
+            /** @description Opaque Refresh Token */
+            refreshToken: string;
+            /** @description True when this sign-in created a new account */
+            isNewUser: boolean;
+        };
+        AdminRoleSummaryDto: {
+            /** @description Mã định danh vai trò */
+            id: string;
+            /** @description Mã vai trò (UPPER_SNAKE_CASE) */
+            code: string;
+            /** @description Tên hiển thị vai trò */
+            name: string;
+        };
+        AdminMeResponseDto: {
+            /** @description ID người dùng */
+            id: string;
+            /** @description Email tài khoản */
+            email: string;
+            /** @description Tên hiển thị */
+            displayName?: string | null;
+            /** @description URL ảnh đại diện */
+            avatarUrl?: string | null;
+            /** @description Danh sách vai trò được gán */
+            roles: components["schemas"]["AdminRoleSummaryDto"][];
+            /** @description Danh sách toàn bộ quyền hạt nhân gộp từ các vai trò */
+            permissions: string[];
+        };
         NumberedPageMetaDto: {
             page: number;
             limit: number;
@@ -1729,7 +2756,7 @@ export interface components {
             email: string;
             phone: string;
             /** @enum {string} */
-            role: "CUSTOMER" | "ADMIN";
+            role: "CUSTOMER" | "ADMIN" | "SUPER_ADMIN" | "OPS_MANAGER" | "CATALOG_MANAGER" | "WAREHOUSE_STAFF" | "ORDER_PROCESSOR" | "MARKETING_STAFF" | "CUSTOMER_SUPPORT";
             /** @enum {string} */
             status: "ACTIVE" | "SUSPENDED";
             /** @description Total number of orders placed by this user */
@@ -1737,6 +2764,48 @@ export interface components {
             /** @description ISO 8601 string */
             createdAt: string;
             /** @description ISO 8601 string */
+            updatedAt: string;
+        };
+        AdminStaffSummaryDto: {
+            id: string;
+            name: string;
+            displayName?: string | null;
+            email: string;
+            phone: string;
+            /** @enum {string} */
+            role: "CUSTOMER" | "ADMIN" | "SUPER_ADMIN" | "OPS_MANAGER" | "CATALOG_MANAGER" | "WAREHOUSE_STAFF" | "ORDER_PROCESSOR" | "MARKETING_STAFF" | "CUSTOMER_SUPPORT";
+            /** @description Tên hiển thị vai trò tiếng Việt */
+            roleName: string;
+            /** @enum {string} */
+            status: "ACTIVE" | "SUSPENDED";
+            /** @description ISO 8601 string */
+            createdAt: string;
+            /** @description ISO 8601 string */
+            updatedAt: string;
+        };
+        AdminUserSessionDto: {
+            id: string;
+            userAgent?: string | null;
+            ipAddress?: string | null;
+            createdAt: string;
+            expiresAt: string;
+        };
+        AdminStaffDetailDto: {
+            id: string;
+            name: string;
+            displayName?: string | null;
+            avatarUrl?: string | null;
+            email: string;
+            phone: string;
+            /** @enum {string} */
+            role: "CUSTOMER" | "ADMIN" | "SUPER_ADMIN" | "OPS_MANAGER" | "CATALOG_MANAGER" | "WAREHOUSE_STAFF" | "ORDER_PROCESSOR" | "MARKETING_STAFF" | "CUSTOMER_SUPPORT";
+            roleName: string;
+            /** @enum {string} */
+            status: "ACTIVE" | "SUSPENDED";
+            roles: components["schemas"]["AdminRoleSummaryDto"][];
+            permissions: string[];
+            sessions: components["schemas"]["AdminUserSessionDto"][];
+            createdAt: string;
             updatedAt: string;
         };
         AdminUserAddressDto: {
@@ -1756,13 +2825,6 @@ export interface components {
             status: string;
             createdAt: string;
         };
-        AdminUserSessionDto: {
-            id: string;
-            userAgent?: string | null;
-            ipAddress?: string | null;
-            createdAt: string;
-            expiresAt: string;
-        };
         AdminUserDetailDto: {
             id: string;
             name: string;
@@ -1771,7 +2833,7 @@ export interface components {
             email: string;
             phone: string;
             /** @enum {string} */
-            role: "CUSTOMER" | "ADMIN";
+            role: "CUSTOMER" | "ADMIN" | "SUPER_ADMIN" | "OPS_MANAGER" | "CATALOG_MANAGER" | "WAREHOUSE_STAFF" | "ORDER_PROCESSOR" | "MARKETING_STAFF" | "CUSTOMER_SUPPORT";
             /** @enum {string} */
             status: "ACTIVE" | "SUSPENDED";
             orderCount: number;
@@ -1785,12 +2847,42 @@ export interface components {
         };
         AdminUpdateUserRoleDto: {
             /**
-             * @description New role for the user (ADMIN, CUSTOMER)
-             * @example ADMIN
+             * @description New role to assign to the user
+             * @example ORDER_PROCESSOR
              * @enum {string}
              */
-            role: "CUSTOMER" | "ADMIN";
+            role: "CUSTOMER" | "ADMIN" | "SUPER_ADMIN" | "OPS_MANAGER" | "CATALOG_MANAGER" | "WAREHOUSE_STAFF" | "ORDER_PROCESSOR" | "MARKETING_STAFF" | "CUSTOMER_SUPPORT";
         };
+        AdminCreateStaffDto: {
+            /** @example staff.support@ecom.local */
+            email: string;
+            /** @example Nguyễn Văn A */
+            displayName: string;
+            /**
+             * @description 1 vai trò nội bộ duy nhất (khác CUSTOMER)
+             * @example CUSTOMER_SUPPORT
+             * @enum {string}
+             */
+            role: "CUSTOMER" | "ADMIN" | "SUPER_ADMIN" | "OPS_MANAGER" | "CATALOG_MANAGER" | "WAREHOUSE_STAFF" | "ORDER_PROCESSOR" | "MARKETING_STAFF" | "CUSTOMER_SUPPORT";
+        };
+        AdminCreateStaffResponseDto: {
+            staff: components["schemas"]["AdminStaffSummaryDto"];
+            /**
+             * @description Mật khẩu ngẫu nhiên được hệ thống tự sinh để Admin copy gửi nhân viên.
+             * @example Kx8#mP2$qR5vTz4@
+             */
+            temporaryPassword: string;
+        };
+        AdminResetStaffPasswordDto: {
+            /** @example NewPass#Secure2026! */
+            newPassword: string;
+        };
+        AdminResetStaffPasswordResponseDto: {
+            /** @example Reset mật khẩu nhân viên thành công */
+            message: string;
+        };
+        CreateRoleDto: Record<string, never>;
+        UpdateRoleDto: Record<string, never>;
         CursorPageMetaDto: {
             hasMore: boolean;
             nextCursor: string | null;
@@ -1818,11 +2910,15 @@ export interface components {
             discountPercent: number;
             /** @description In stock now (onHand above 0; units held for orders are not taken off). Only in the public endpoints. */
             inStock?: boolean;
+            /** @description URL ảnh biến thể (Cloudinary) */
+            imageUrl?: string | null;
             attributes: Record<string, never>;
         };
         ProductResponseDto: {
             id: string;
             categoryId: string;
+            /** @description Tên danh mục sản phẩm */
+            categoryName?: string | null;
             name: string;
             slug?: string | null;
             metaTitle?: string | null;
@@ -1831,6 +2927,11 @@ export interface components {
             canonicalUrl?: string | null;
             description?: string | null;
             thumbnail?: string | null;
+            /**
+             * @description Thư viện ảnh sản phẩm (Cloudinary)
+             * @default []
+             */
+            images: string[];
             status: string;
             skus: components["schemas"]["SkuResponseDto"][];
             /** @description The lowest price among the SKUs ("from ... VND") */
@@ -1851,6 +2952,61 @@ export interface components {
             name: string;
             /** @description Published products in the category and every category below it, inside the filters */
             count: number;
+        };
+        CategorySuggestItemDto: {
+            /**
+             * @description ID định danh danh mục
+             * @example seed_cat_laptops
+             */
+            id: string;
+            /**
+             * @description Tên danh mục có nhiều sản phẩm khớp
+             * @example Thời Trang Nam
+             */
+            name: string;
+            /**
+             * @description Số sản phẩm trong danh mục này
+             * @example 42
+             */
+            count: number;
+        };
+        ProductSuggestPreviewDto: {
+            /**
+             * @description ID sản phẩm
+             * @example prod_01h8x...
+             */
+            id: string;
+            /**
+             * @description Tên sản phẩm
+             * @example Áo polo nam thể thao thoáng khí
+             */
+            name: string;
+            /**
+             * @description Slug sản phẩm
+             * @example ao-polo-nam-the-thao
+             */
+            slug: Record<string, never> | null;
+            /**
+             * @description Ảnh đại diện
+             * @example https://cdn.example.com/polo.jpg
+             */
+            thumbnail: Record<string, never> | null;
+            /**
+             * @description Giá bán thấp nhất của sản phẩm
+             * @example 189000
+             */
+            minPrice: Record<string, never> | null;
+        };
+        ProductSuggestResponseDto: {
+            /**
+             * @description Từ khóa người dùng đang nhập
+             * @example ao po
+             */
+            query: string;
+            /** @description Danh sách các danh mục đề xuất liên quan */
+            categories: components["schemas"]["CategorySuggestItemDto"][];
+            /** @description Top các sản phẩm xem trước hiển thị tức thì */
+            products: components["schemas"]["ProductSuggestPreviewDto"][];
         };
         CategoryResponseDto: {
             id: string;
@@ -1898,6 +3054,11 @@ export interface components {
              * @example 8931234567890
              */
             barcode?: string;
+            /**
+             * @description URL ảnh biến thể (Cloudinary)
+             * @example https://res.cloudinary.com/demo/image/upload/sample.jpg
+             */
+            imageUrl?: string;
         };
         CreateProductDto: {
             /**
@@ -1920,13 +3081,29 @@ export interface components {
              * @example https://example.com/image.png
              */
             thumbnail?: string;
+            /**
+             * @description Danh sách URL ảnh gallery bổ sung
+             * @example [
+             *       "https://res.cloudinary.com/.../img1.jpg"
+             *     ]
+             */
+            images?: string[];
             /** @description Danh sách các phiên bản (SKU) của sản phẩm */
             skus?: components["schemas"]["SkuDto"][];
         };
         UpdateProductDto: {
+            /** @description ID danh mục sản phẩm mới */
+            categoryId?: string;
             name?: string;
             description?: string;
             thumbnail?: string;
+            /**
+             * @description Danh sách URL ảnh gallery bổ sung
+             * @example [
+             *       "https://res.cloudinary.com/.../img1.jpg"
+             *     ]
+             */
+            images?: string[];
         };
         AddSkuDto: {
             skuCode: string;
@@ -1935,12 +3112,21 @@ export interface components {
             compareAtPrice?: number;
             attributes: Record<string, never>;
             barcode?: string;
+            /**
+             * @description URL ảnh biến thể (Cloudinary)
+             * @example https://res.cloudinary.com/demo/image/upload/sample.jpg
+             */
+            imageUrl?: string;
         };
         UpdateSkuPriceDto: {
             /** @description New price for the SKU */
             price: number;
             /** @description The price before a discount (shown crossed out), greater than price. A number sets it, null removes the discount, leaving it out keeps what is there. Display only: money is always charged at price */
             compareAtPrice?: number | null;
+        };
+        UpdateSkuImageDto: {
+            /** @description URL ảnh biến thể (Cloudinary hoặc null/empty để gỡ ảnh) */
+            imageUrl?: Record<string, never> | null;
         };
         CreateCategoryDto: {
             /**
@@ -1962,6 +3148,64 @@ export interface components {
             /** @description ID of the new parent category. Send null or omit to move to root. */
             newParentId?: string | null;
         };
+        CsvImportAcceptedResponseDto: {
+            /** @description ID định danh phiên import (Snowflake ID) */
+            id: string;
+            /** @enum {string} */
+            resourceType: "SPU" | "SKU" | "VOUCHER";
+            /**
+             * @example QUEUED
+             * @enum {string}
+             */
+            status: "QUEUED" | "RUNNING" | "SUCCEEDED" | "FAILED" | "CANCELLED";
+            /** @example File CSV hợp lệ và đã được đưa vào hàng đợi xử lý ngầm */
+            message: string;
+            /**
+             * @description URL dùng để polling kiểm tra tiến độ xử lý
+             * @example /api/v1/admin/imports/123456789
+             */
+            statusUrl: string;
+            /**
+             * @description Thời gian đề xuất polling lại (giây)
+             * @example 5
+             */
+            retryAfterSeconds: number;
+        };
+        CsvImportStatusResponseDto: {
+            /** @description ID phiên import */
+            id: string;
+            /** @description Admin ID thực hiện upload */
+            adminId: string;
+            /** @enum {string} */
+            resourceType: "SPU" | "SKU" | "VOUCHER";
+            /** @description Tên file CSV gốc */
+            filename: string;
+            /** @enum {string} */
+            status: "QUEUED" | "RUNNING" | "SUCCEEDED" | "FAILED" | "CANCELLED";
+            /** @enum {string} */
+            onRowError: "SKIP_ROW" | "REJECT_FILE";
+            /** @description Tổng số dòng dữ liệu */
+            totalRows: number;
+            /** @description Số dòng đã quét qua */
+            processedRows: number;
+            /** @description Số dòng import thành công */
+            importedRows: number;
+            /** @description Số dòng lỗi */
+            errorRows: number;
+            /** @description Tiến độ hoàn thành (%) */
+            progressPercentage: number;
+            /** @description Checkpoint dòng cuối cùng đã commit */
+            checkpointRow: number;
+            /**
+             * @description URL tải file CSV chi tiết các dòng lỗi (nếu có)
+             * @example /api/v1/admin/imports/123456789/errors
+             */
+            errorReportUrl?: Record<string, never> | null;
+            errorMessage?: Record<string, never> | null;
+            /** Format: date-time */
+            createdAt: string;
+            finishedAt?: Record<string, never> | null;
+        };
         AdminInventoryItemDto: {
             /** @description SKU ID */
             id: string;
@@ -1971,6 +3215,8 @@ export interface components {
             productId: string;
             /** @description Parent product name */
             productName: string;
+            /** @description Parent product thumbnail URL */
+            productThumbnail?: Record<string, never>;
             /** @description Total stock on hand */
             totalStock: number;
             /** @description Stock reserved for pending orders */
@@ -2039,6 +3285,38 @@ export interface components {
             quantity: number;
             /** @description The price the cart recorded for this SKU */
             addedPrice: number;
+        };
+        MergeCartItemDto: {
+            /**
+             * @description A SKU of the guest cart
+             * @example seed_sku_flash
+             */
+            skuId: string;
+            /**
+             * @description Units the guest cart holds (ADDED to what the cart has)
+             * @example 1
+             */
+            quantity: number;
+        };
+        MergeCartDto: {
+            /** @description The guest cart, 1 to 50 items */
+            items: components["schemas"]["MergeCartItemDto"][];
+        };
+        MergeCartResultItemDto: {
+            skuId: string;
+            /**
+             * @description merged: added in full; capped: added, the line held at 99; unavailable: not on sale, skipped; cartFull: a new item but the cart already has 50 lines, skipped
+             * @enum {string}
+             */
+            outcome: "merged" | "capped" | "unavailable" | "cartFull";
+            /** @description Units of the line after the merge; null when skipped */
+            quantity: number | null;
+        };
+        MergeCartResponseDto: {
+            /** @description One per SKU, in the order of the request */
+            results: components["schemas"]["MergeCartResultItemDto"][];
+            /** @description Lines in the cart after the merge */
+            lineCount: number;
         };
         SetCartItemQuantityDto: {
             /**
@@ -2115,8 +3393,10 @@ export interface components {
             discountAmount: number;
             /** @description The voucher used on this order, or null */
             voucherCode: string | null;
-            /** @description What the customer pays: the subtotal minus the discount */
+            /** @description What the customer pays: the subtotal minus the discount plus shipping */
             total: number;
+            /** @description Shipping fee charged for carrier delivery */
+            shippingFee: number;
             items: components["schemas"]["OrderItemResponseDto"][];
             shippingAddress: components["schemas"]["ShippingAddressResponseDto"];
             /**
@@ -2207,11 +3487,18 @@ export interface components {
             subtotal: number;
             /** @description Discount amount as number */
             discountAmount: number;
+            /**
+             * @description Shipping fee as number
+             * @example 35000
+             */
+            shippingFee?: number;
             voucherCode?: string | null;
             /** @description Final total as number */
             total: number;
             items: components["schemas"]["OrderItemResponseDto"][];
             shippingAddress: components["schemas"]["ShippingAddressResponseDto"];
+            /** @description Shipment info from carrier */
+            shipment?: Record<string, never>;
             /** Format: date-time */
             expiresAt?: string | null;
             timeline: components["schemas"]["OrderTimelineResponseDto"];
@@ -2226,6 +3513,35 @@ export interface components {
              * @example Khách hàng yêu cầu hủy qua điện thoại
              */
             reason?: string;
+        };
+        AdminShipOrderDto: {
+            /**
+             * @description Weight in grams
+             * @example 500
+             */
+            weightInGrams?: number;
+            /**
+             * @description Length in cm
+             * @example 20
+             */
+            length?: number;
+            /**
+             * @description Width in cm
+             * @example 15
+             */
+            width?: number;
+            /**
+             * @description Height in cm
+             * @example 10
+             */
+            height?: number;
+            /** @description Note for delivery */
+            note?: string;
+            /**
+             * @description Inspection policy
+             * @enum {string}
+             */
+            requiredNote?: "CHOXEMHANGKHONGTHU" | "CHOTHUBANG" | "KHONGCHOXEMHANG";
         };
         VoucherListItemResponseDto: {
             /** @example GIAM50K */
@@ -2253,22 +3569,6 @@ export interface components {
             reason: "BELOW_MINIMUM" | "NO_DISCOUNT" | "USED_UP" | "USER_LIMIT_REACHED" | null;
             /** @description What it would take off the cart (null when it cannot be used) */
             discountAmount: number | null;
-        };
-        CalculateShippingFeeDto: {
-            /**
-             * @description ID của địa chỉ đã lưu trong sổ địa chỉ người dùng
-             * @example d9b2d63d-a232-4751-bb5c-48615b88e100
-             */
-            addressId?: string;
-            /**
-             * @description Mã phường/xã (chuẩn GSO) khi chọn địa chỉ mới
-             * @example 26740
-             */
-            wardCode?: string;
-        };
-        CalculateShippingFeeResponseDto: {
-            /** @example 35000 */
-            shippingFee: number;
         };
         PreviewVoucherDto: {
             /**
@@ -2410,6 +3710,23 @@ export interface components {
             /** @description Active status for voucher */
             active: boolean;
         };
+        CalculateShippingFeeDto: {
+            /**
+             * @description ID của địa chỉ đã lưu trong sổ địa chỉ người dùng
+             * @example d9b2d63d-a232-4751-bb5c-48615b88e100
+             */
+            addressId?: string;
+            /**
+             * @description Mã phường/xã (chuẩn GSO) khi chọn địa chỉ mới
+             * @example 26740
+             */
+            wardCode?: string;
+            /**
+             * @description Tổng khối lượng kiện hàng (gram), mặc định 500g
+             * @example 750
+             */
+            weightInGrams?: number;
+        };
         PaymentResponseDto: {
             id: string;
             orderId: string;
@@ -2481,6 +3798,105 @@ export interface components {
             soldCount: number;
             revenue: number;
         };
+        TriggerBackupDto: {
+            /**
+             * @description Ghi chú cho phiên sao lưu
+             * @example Sao lưu trước khi nâng cấp hệ thống
+             */
+            notes?: string;
+        };
+        DatabaseBackupResponseDto: {
+            /** @description ID định danh duy nhất (Snowflake) */
+            id: string;
+            /** @description Tên file sao lưu (.dump) */
+            filename: string;
+            /** @description Dung lượng file tính bằng bytes */
+            fileSizeBytes: string;
+            /** @description Mã băm SHA-256 kiểm tra toàn vẹn file */
+            checksum?: Record<string, never>;
+            /**
+             * @description Trạng thái sao lưu
+             * @enum {string}
+             */
+            status: "IN_PROGRESS" | "COMPLETED" | "FAILED";
+            /**
+             * @description Hình thức kích hoạt
+             * @enum {string}
+             */
+            triggerType: "MANUAL" | "SCHEDULED";
+            /** @description Driver lưu trữ (local hoặc r2) */
+            storageDriver: string;
+            /** @description Thông báo lỗi nếu thất bại */
+            errorMessage?: Record<string, never>;
+            /** @description ID người tạo (nếu kích hoạt thủ công) */
+            createdById?: Record<string, never>;
+            /** @description Ghi chú thêm */
+            notes?: Record<string, never>;
+            /**
+             * Format: date-time
+             * @description Thời điểm bắt đầu tạo
+             */
+            createdAt: string;
+            /** @description Thời điểm hoàn thành */
+            completedAt?: Record<string, never>;
+        };
+        BackupDownloadUrlResponseDto: {
+            /**
+             * @description Đường dẫn tải file sao lưu (Pre-signed URL Cloudflare R2 hoặc URL file nội bộ)
+             * @example https://r2.cloudflarestorage.com/backups/backup-ecom_db-20261112.dump?token=...
+             */
+            downloadUrl: string;
+            /** @description Tên file sao lưu (.dump) */
+            filename: string;
+            /** @description Dung lượng file tính bằng bytes */
+            fileSizeBytes: string;
+            /**
+             * @description Thời gian hiệu lực của URL tính bằng giây
+             * @example 900
+             */
+            expiresInSeconds: number;
+        };
+        AiChatRequestDto: {
+            /** @description Câu hỏi hoặc chỉ thị gửi tới AI Assistant */
+            prompt: string;
+            /** @description UUID phiên chat để tiếp tục hội thoại */
+            sessionId?: string;
+            /** @description URL ảnh đã upload (khuyên dùng thay Base64) */
+            imageUrl?: string;
+            /** @description Dữ liệu ảnh Base64 (tổng body <= 1MB) */
+            imageBase64?: string;
+            images?: string[];
+            /** @example web */
+            channelType?: string;
+            /** @example direct */
+            sessionType?: string;
+        };
+        AiStopRequestDto: {
+            /** @description UUID phiên chat đang chạy */
+            sessionId: string;
+            /** @description ID tin nhắn phản hồi cần dừng */
+            messageId: string;
+        };
+        AiApproveRequestDto: {
+            sessionId: string;
+            messageId: string;
+            /** @enum {string} */
+            action: "approve" | "reject";
+            selectedCandidateId?: string;
+            selectedProvider?: string;
+        };
+        ReuploadKnowledgeDocDto: {
+            /** @description Cập nhật tiêu đề mới nếu muốn */
+            title?: string;
+        };
+        UpdateKnowledgeDocDto: {
+            title?: string;
+            /** @enum {string} */
+            audience?: "STOREFRONT" | "ADMIN_OPS" | "ALL";
+            /** @enum {string} */
+            category?: "POLICY" | "SHIPPING" | "PAYMENT" | "SIZE_GUIDE" | "OPS_SOP" | "SYSTEM_GUIDE";
+            isPublished?: boolean;
+        };
     };
     responses: never;
     parameters: never;
@@ -2500,6 +3916,24 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description API is healthy */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AppController_testShutdown: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Request completed safely */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -2645,7 +4079,10 @@ export interface operations {
     AddressController_add: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Client-generated idempotency key (UUID hoặc chuỗi 8-128 ký tự). Gửi lại cùng key sẽ nhận kết quả phản hồi đã lưu thay vì tạo trùng lặp. */
+                "Idempotency-Key"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -3097,6 +4534,115 @@ export interface operations {
             };
         };
     };
+    AdminAuthController_login: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminLoginDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAuthResponseDto"];
+                };
+            };
+            /** @description Invalid email or password */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Account does not have administrative privileges */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminAuthController_refresh: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefreshTokenDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAuthResponseDto"];
+                };
+            };
+        };
+    };
+    AdminAuthController_logout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LogoutDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminAuthController_changePassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangePasswordDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Mật khẩu hiện tại không đúng hoặc mật khẩu mới quá yếu / trùng mật khẩu cũ */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     SessionController_list: {
         parameters: {
             query?: never;
@@ -3277,6 +4823,258 @@ export interface operations {
             };
         };
     };
+    FacebookAuthController_login: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FacebookTokenDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FacebookLoginResponseDto"];
+                };
+            };
+            /** @description The token is not acceptable or invalid (AUTH-014) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The account is linked to a different Facebook account (AUTH-016) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sign in with Facebook is not enabled (AUTH-018), or Meta Graph API could not be reached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OAuthController_start: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Social OAuth/OIDC provider key */
+                provider: "google" | "facebook";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Redirects to provider */
+            302: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unsupported OAuth provider (VAL-001) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Provider web OAuth is not configured (AUTH-018) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OAuthController_callback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Social OAuth/OIDC provider key */
+                provider: "google" | "facebook";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Redirects popup to FE /auth/callback */
+            302: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OAuthController_exchange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OAuthExchangeDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OAuthExchangeResponseDto"];
+                };
+            };
+            /** @description Invalid, expired, or already used exchange code (AUTH-014) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminUserController_getMe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hồ sơ quản trị viên kèm danh sách vai trò và quyền hạt nhân */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminMeResponseDto"];
+                };
+            };
+            /** @description Chưa xác thực hoặc token không hợp lệ */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminUserController_listCustomers: {
+        parameters: {
+            query?: {
+                /** @description Page number (1-based) */
+                page?: number;
+                /** @description Items per page */
+                limit?: number;
+                /** @description Filter by role (ADMIN, CUSTOMER) */
+                role?: "CUSTOMER" | "ADMIN" | "SUPER_ADMIN" | "OPS_MANAGER" | "CATALOG_MANAGER" | "WAREHOUSE_STAFF" | "ORDER_PROCESSOR" | "MARKETING_STAFF" | "CUSTOMER_SUPPORT";
+                /** @description Filter by status (ACTIVE, SUSPENDED) */
+                status?: "ACTIVE" | "SUSPENDED";
+                /** @description Search by user ID, display name, email or phone */
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminUserSummaryDto"][];
+                        meta: components["schemas"]["NumberedPageMetaDto"];
+                    };
+                };
+            };
+        };
+    };
+    AdminUserController_listStaff: {
+        parameters: {
+            query?: {
+                /** @description Page number (1-based) */
+                page?: number;
+                /** @description Items per page */
+                limit?: number;
+                /** @description Filter by role (ADMIN, CUSTOMER) */
+                role?: "CUSTOMER" | "ADMIN" | "SUPER_ADMIN" | "OPS_MANAGER" | "CATALOG_MANAGER" | "WAREHOUSE_STAFF" | "ORDER_PROCESSOR" | "MARKETING_STAFF" | "CUSTOMER_SUPPORT";
+                /** @description Filter by status (ACTIVE, SUSPENDED) */
+                status?: "ACTIVE" | "SUSPENDED";
+                /** @description Search by user ID, display name, email or phone */
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminStaffSummaryDto"][];
+                        meta: components["schemas"]["NumberedPageMetaDto"];
+                    };
+                };
+            };
+        };
+    };
+    AdminUserController_getStaffDetail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Staff user id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminStaffDetailDto"];
+                };
+            };
+            /** @description Staff member not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     AdminUserController_list: {
         parameters: {
             query?: {
@@ -3285,7 +5083,7 @@ export interface operations {
                 /** @description Items per page */
                 limit?: number;
                 /** @description Filter by role (ADMIN, CUSTOMER) */
-                role?: "CUSTOMER" | "ADMIN";
+                role?: "CUSTOMER" | "ADMIN" | "SUPER_ADMIN" | "OPS_MANAGER" | "CATALOG_MANAGER" | "WAREHOUSE_STAFF" | "ORDER_PROCESSOR" | "MARKETING_STAFF" | "CUSTOMER_SUPPORT";
                 /** @description Filter by status (ACTIVE, SUSPENDED) */
                 status?: "ACTIVE" | "SUSPENDED";
                 /** @description Search by user ID, display name, email or phone */
@@ -3456,6 +5254,401 @@ export interface operations {
             };
         };
     };
+    AdminCustomerController_listCustomers: {
+        parameters: {
+            query?: {
+                /** @description Page number (1-based) */
+                page?: number;
+                /** @description Items per page */
+                limit?: number;
+                /** @description Filter by role (ADMIN, CUSTOMER) */
+                role?: "CUSTOMER" | "ADMIN" | "SUPER_ADMIN" | "OPS_MANAGER" | "CATALOG_MANAGER" | "WAREHOUSE_STAFF" | "ORDER_PROCESSOR" | "MARKETING_STAFF" | "CUSTOMER_SUPPORT";
+                /** @description Filter by status (ACTIVE, SUSPENDED) */
+                status?: "ACTIVE" | "SUSPENDED";
+                /** @description Search by user ID, display name, email or phone */
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminUserSummaryDto"][];
+                        meta: components["schemas"]["NumberedPageMetaDto"];
+                    };
+                };
+            };
+        };
+    };
+    AdminCustomerController_getCustomerDetail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Customer user id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUserDetailDto"];
+                };
+            };
+            /** @description Customer not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCustomerController_suspend: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Customer user id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCustomerController_reinstate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Customer user id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminStaffController_listStaff: {
+        parameters: {
+            query?: {
+                /** @description Page number (1-based) */
+                page?: number;
+                /** @description Items per page */
+                limit?: number;
+                /** @description Filter by role (ADMIN, CUSTOMER) */
+                role?: "CUSTOMER" | "ADMIN" | "SUPER_ADMIN" | "OPS_MANAGER" | "CATALOG_MANAGER" | "WAREHOUSE_STAFF" | "ORDER_PROCESSOR" | "MARKETING_STAFF" | "CUSTOMER_SUPPORT";
+                /** @description Filter by status (ACTIVE, SUSPENDED) */
+                status?: "ACTIVE" | "SUSPENDED";
+                /** @description Search by user ID, display name, email or phone */
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminStaffSummaryDto"][];
+                        meta: components["schemas"]["NumberedPageMetaDto"];
+                    };
+                };
+            };
+        };
+    };
+    AdminStaffController_createStaff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminCreateStaffDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCreateStaffResponseDto"];
+                };
+            };
+        };
+    };
+    AdminStaffController_getStaffDetail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Staff user id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminStaffDetailDto"];
+                };
+            };
+            /** @description Staff member not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminStaffController_updateStaffRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Staff user id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminUpdateUserRoleDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminStaffDetailDto"];
+                };
+            };
+        };
+    };
+    AdminStaffController_suspend: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Staff user id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminStaffController_reinstate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Staff user id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminStaffController_resetPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Staff user id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminResetStaffPasswordDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminResetStaffPasswordResponseDto"];
+                };
+            };
+        };
+    };
+    AdminRoleController_listPermissions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminRoleController_listRoles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminRoleController_createRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateRoleDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminRoleController_getRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminRoleController_updateRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateRoleDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminRoleController_deleteRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     ProductController_getProducts: {
         parameters: {
             query?: {
@@ -3471,7 +5664,7 @@ export interface operations {
                 onSale?: "true";
                 /** @description Number of items per page */
                 limit?: number;
-                /** @description The `meta.nextCursor` of the previous page */
+                /** @description The `meta.nextCursor` of the previous page (Opaque Token or legacy ID) */
                 cursor?: string;
                 /** @description Page number, starting at 1 (instead of `cursor`) */
                 page?: number;
@@ -3539,21 +5732,28 @@ export interface operations {
             };
         };
     };
-    ProductController_getSitemapData: {
+    ProductController_suggest: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Từ khóa tìm kiếm gợi ý (ví dụ: "ao po") */
+                q?: string;
+                /** @description Số lượng sản phẩm xem trước tối đa */
+                limit?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Sitemap data retrieved successfully */
+            /** @description Search suggestions retrieved successfully */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ProductSuggestResponseDto"];
+                };
             };
         };
     };
@@ -3649,7 +5849,7 @@ export interface operations {
                 maxPrice?: number;
                 /** @description Number of items per page */
                 limit?: number;
-                /** @description The `meta.nextCursor` of the previous page */
+                /** @description The `meta.nextCursor` of the previous page (Opaque Token or legacy ID) */
                 cursor?: string;
                 /** @description Filter products by category ID. Includes the products of every sub-category. */
                 categoryId?: string;
@@ -3678,9 +5878,8 @@ export interface operations {
     AdminProductController_createProduct: {
         parameters: {
             query?: never;
-            header: {
-                "idempotency-key": string;
-                /** @description Optional client-generated key. Retrying the same key within 24h replays the original response instead of creating a duplicate product. */
+            header?: {
+                /** @description Client-generated idempotency key (UUID hoặc chuỗi 8-128 ký tự). Gửi lại cùng key sẽ nhận kết quả phản hồi đã lưu thay vì tạo trùng lặp. */
                 "Idempotency-Key"?: string;
             };
             path?: never;
@@ -3857,10 +6056,64 @@ export interface operations {
             };
         };
     };
-    AdminProductController_addSku: {
+    AdminProductController_uploadImage: {
         parameters: {
             query?: never;
             header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description File JPG/PNG/WebP <= 5MB
+                     */
+                    file?: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminProductController_uploadImages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** @description Tối đa 10 ảnh JPG/PNG/WebP <= 5MB */
+                    files?: string[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminProductController_addSku: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Client-generated idempotency key (UUID hoặc chuỗi 8-128 ký tự). Gửi lại cùng key sẽ nhận kết quả phản hồi đã lưu thay vì tạo trùng lặp. */
+                "Idempotency-Key"?: string;
+            };
             path: {
                 /** @description Product ID */
                 id: string;
@@ -3953,12 +6206,45 @@ export interface operations {
             };
         };
     };
+    AdminProductController_updateSkuImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Product ID */
+                id: string;
+                /** @description SKU ID */
+                skuId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateSkuImageDto"];
+            };
+        };
+        responses: {
+            /** @description SKU image updated successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Product or SKU not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     AdminCategoryController_createCategory: {
         parameters: {
             query?: never;
-            header: {
-                "idempotency-key": string;
-                /** @description Optional client-generated key. Retrying the same key within 24h replays the original response instead of creating a duplicate category. */
+            header?: {
+                /** @description Client-generated idempotency key (UUID hoặc chuỗi 8-128 ký tự). Gửi lại cùng key sẽ nhận kết quả phản hồi đã lưu thay vì tạo trùng lặp. */
                 "Idempotency-Key"?: string;
             };
             path?: never;
@@ -4090,6 +6376,109 @@ export interface operations {
                 };
             };
             /** @description Category or New Parent not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminImportController_uploadImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resourceType: "SPU" | "SKU" | "VOUCHER";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                    /**
+                     * @default SKIP_ROW
+                     * @enum {string}
+                     */
+                    onRowError?: "SKIP_ROW" | "REJECT_FILE";
+                };
+            };
+        };
+        responses: {
+            /** @description File hợp lệ, đã đưa vào hàng đợi xử lý */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CsvImportAcceptedResponseDto"];
+                };
+            };
+            /** @description File rỗng hoặc ResourceType không hợp lệ */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Thiếu headers bắt buộc trong file CSV */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminImportController_getStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CsvImportStatusResponseDto"];
+                };
+            };
+            /** @description Không tìm thấy phiên import */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminImportController_downloadErrors: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description File errors.csv dạng stream */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Không tìm thấy file lỗi */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -4272,7 +6661,10 @@ export interface operations {
     CartController_add: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Client-generated idempotency key (UUID hoặc chuỗi 8-128 ký tự). Gửi lại cùng key sẽ nhận kết quả phản hồi đã lưu thay vì tạo trùng lặp. */
+                "Idempotency-Key"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -4299,6 +6691,39 @@ export interface operations {
             };
             /** @description Cart full (CART-001) or too many of one item (CART-002) */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CartController_merge: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Client-generated idempotency key (UUID hoặc chuỗi 8-128 ký tự). Gửi lại cùng key sẽ nhận kết quả phản hồi đã lưu thay vì tạo trùng lặp. */
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MergeCartDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MergeCartResponseDto"];
+                };
+            };
+            /** @description Cart unavailable (CART-005) */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4375,7 +6800,7 @@ export interface operations {
                 q?: string;
                 /** @description Number of items per page */
                 limit?: number;
-                /** @description The `meta.nextCursor` of the previous page */
+                /** @description The `meta.nextCursor` of the previous page (Opaque Token or legacy ID) */
                 cursor?: string;
                 /** @description One or more statuses, separated by commas */
                 status?: string[];
@@ -4557,7 +6982,10 @@ export interface operations {
     OrderController_cancel: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Client-generated idempotency key (UUID hoặc chuỗi 8-128 ký tự). Gửi lại cùng key sẽ nhận kết quả phản hồi đã lưu thay vì tạo trùng lặp. */
+                "Idempotency-Key"?: string;
+            };
             path: {
                 id: string;
             };
@@ -4712,7 +7140,10 @@ export interface operations {
     AdminOrderController_cancel: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Client-generated idempotency key (UUID hoặc chuỗi 8-128 ký tự). Gửi lại cùng key sẽ nhận kết quả phản hồi đã lưu thay vì tạo trùng lặp. */
+                "Idempotency-Key"?: string;
+            };
             path: {
                 id: string;
             };
@@ -4751,13 +7182,20 @@ export interface operations {
     AdminOrderController_ship: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Client-generated idempotency key (UUID hoặc chuỗi 8-128 ký tự). Gửi lại cùng key sẽ nhận kết quả phản hồi đã lưu thay vì tạo trùng lặp. */
+                "Idempotency-Key"?: string;
+            };
             path: {
                 id: string;
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminShipOrderDto"];
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -4786,7 +7224,10 @@ export interface operations {
     AdminOrderController_deliver: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Client-generated idempotency key (UUID hoặc chuỗi 8-128 ký tự). Gửi lại cùng key sẽ nhận kết quả phản hồi đã lưu thay vì tạo trùng lặp. */
+                "Idempotency-Key"?: string;
+            };
             path: {
                 id: string;
             };
@@ -4881,30 +7322,6 @@ export interface operations {
             };
         };
     };
-    ShippingController_calculateFee: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CalculateShippingFeeDto"];
-            };
-        };
-        responses: {
-            /** @description Phí giao hàng được tính theo cước GHN */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CalculateShippingFeeResponseDto"];
-                };
-            };
-        };
-    };
     AdminVoucherController_list: {
         parameters: {
             query?: {
@@ -4941,7 +7358,10 @@ export interface operations {
     AdminVoucherController_create: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Client-generated idempotency key (UUID hoặc chuỗi 8-128 ký tự). Gửi lại cùng key sẽ nhận kết quả phản hồi đã lưu thay vì tạo trùng lặp. */
+                "Idempotency-Key"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -5109,6 +7529,70 @@ export interface operations {
                 };
             };
             /** @description Voucher not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ShippingController_calculateFee: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CalculateShippingFeeDto"];
+            };
+        };
+        responses: {
+            /** @description Phí giao hàng được tính theo cước GHN */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example 35000 */
+                        shippingFee?: number;
+                    };
+                };
+            };
+        };
+    };
+    ShippingWebhookController_handleGhnWebhook: {
+        parameters: {
+            query: {
+                secret: string;
+            };
+            header: {
+                "x-ghn-token": string;
+                token: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Đã nhận và xử lý sự kiện */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sai mã xác thực webhook */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Tính năng Webhook chưa được kích hoạt */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -5370,6 +7854,565 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["TopProductDto"][];
                 };
+            };
+        };
+    };
+    AdminBackupController_listBackups: {
+        parameters: {
+            query?: {
+                /** @description Page number (1-based) */
+                page?: number;
+                /** @description Items per page */
+                limit?: number;
+                /** @description Lọc theo trạng thái sao lưu */
+                status?: "IN_PROGRESS" | "COMPLETED" | "FAILED";
+                /** @description Lọc theo hình thức kích hoạt */
+                triggerType?: "MANUAL" | "SCHEDULED";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Danh sách các bản sao lưu */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DatabaseBackupResponseDto"][];
+                        meta: components["schemas"]["NumberedPageMetaDto"];
+                    };
+                };
+            };
+        };
+    };
+    AdminBackupController_triggerBackup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TriggerBackupDto"];
+            };
+        };
+        responses: {
+            /** @description Yêu cầu sao lưu đã được tiếp nhận và đưa vào hàng đợi xử lý ngầm */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Đã có một phiên sao lưu khác đang thực thi */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminBackupController_getDownloadUrl: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID của bản sao lưu */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thông tin URL tải file sao lưu dạng JSON */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupDownloadUrlResponseDto"];
+                };
+            };
+            /** @description Bản sao lưu chưa hoàn tất */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Không tìm thấy bản sao lưu */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminBackupController_streamLocalFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID của bản sao lưu */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Stream file binary */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminBackupController_deleteBackup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID của bản sao lưu cần xóa */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Xóa thành công */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Không tìm thấy bản sao lưu */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AiChatController_guestChat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiChatRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AiChatController_guestStop: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiStopRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AiChatController_customerChat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiChatRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AiChatController_customerApprove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiApproveRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AiChatController_customerStop: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiStopRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AiChatController_reconnectStream: {
+        parameters: {
+            query: {
+                sessionId: string;
+                messageId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AiChatController_getHistory: {
+        parameters: {
+            query: {
+                sessionId: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AiChatController_opsOrdersChat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiChatRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AiChatController_opsInventoryChat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiChatRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AiChatController_opsAnalyticsChat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiChatRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AiChatController_opsAllChat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiChatRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AiChatController_opsApprove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiApproveRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AiChatController_opsStop: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiStopRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminKnowledgeController_listDocuments: {
+        parameters: {
+            query?: {
+                /** @description Tìm theo tiêu đề hoặc tên file gốc */
+                search?: string;
+                audience?: "STOREFRONT" | "ADMIN_OPS" | "ALL";
+                category?: "POLICY" | "SHIPPING" | "PAYMENT" | "SIZE_GUIDE" | "OPS_SOP" | "SYSTEM_GUIDE";
+                sourceType?: "SEED_MD" | "UPLOAD_PDF" | "UPLOAD_MD" | "UPLOAD_TEXT";
+                isPublished?: boolean;
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminKnowledgeController_getDocumentDetail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminKnowledgeController_deleteDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminKnowledgeController_updateDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateKnowledgeDocDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminKnowledgeController_uploadDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                    title: string;
+                    /** @enum {string} */
+                    audience: "STOREFRONT" | "ADMIN_OPS" | "ALL";
+                    /** @enum {string} */
+                    category: "POLICY" | "SHIPPING" | "PAYMENT" | "SIZE_GUIDE" | "OPS_SOP" | "SYSTEM_GUIDE";
+                    /** @default true */
+                    isPublished?: boolean;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminKnowledgeController_reuploadDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["ReuploadKnowledgeDocDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

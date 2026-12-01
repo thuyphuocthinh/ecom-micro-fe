@@ -76,7 +76,6 @@ describe("the page inside its layout (AC-18)", () => {
           value={{
             status: "guest",
             user: null,
-            cartCount: 0,
             login: vi.fn(),
             logout: vi.fn(),
           }}

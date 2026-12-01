@@ -74,7 +74,6 @@ function renderAddressesRoute(
   const authValue: AuthContextValue = {
     status: authStatus,
     user: authStatus === "signedIn" ? mockUser : null,
-    cartCount: 0,
     login: vi.fn(),
     logout: vi.fn(),
   };

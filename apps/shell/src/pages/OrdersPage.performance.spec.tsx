@@ -84,7 +84,6 @@ const authValue: AuthContextValue = {
     googleLinked: false,
     createdAt: "2026-10-14T08:00:00.000Z",
   },
-  cartCount: 0,
   login: vi.fn(),
   logout: vi.fn(),
 };

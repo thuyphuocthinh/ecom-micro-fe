@@ -37,7 +37,6 @@ function renderSecurityCard(userOverride?: Partial<UserProfile>) {
   const authValue: AuthContextValue = {
     status: "signedIn",
     user: { ...mockUser, ...userOverride },
-    cartCount: 0,
     login: vi.fn(),
     logout: vi.fn(),
   };

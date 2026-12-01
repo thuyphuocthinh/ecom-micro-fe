@@ -61,7 +61,6 @@ function createAuthContext(
   return {
     status: user ? "signedIn" : "guest",
     user,
-    cartCount: 0,
     login: vi.fn(),
     logout: vi.fn(),
   };

@@ -3,7 +3,8 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api, session } from "@ecom/api";
-import { AuthProvider, useAuth } from "./index.ts";
+import { useCartCount } from "@/hooks/common/useCartCount.ts";
+import { AuthProvider, useAuth, useHasSession } from "./index.ts";
 
 vi.mock("sonner", () => ({
   toast: { info: vi.fn(), success: vi.fn(), error: vi.fn() },
@@ -28,7 +29,9 @@ function deferred<T>() {
 }
 
 function Consumer() {
-  const { status, user, cartCount, logout } = useAuth();
+  const { status, user, logout } = useAuth();
+  // What the header does: the count is its own query, not part of the auth context
+  const { cartCount } = useCartCount(useHasSession());
   return (
     <div>
       <div data-testid="status">{status}</div>
@@ -284,7 +287,11 @@ describe("what is forgotten when the person leaves (AC-5)", () => {
     session.clear(); // the other tab removed the tokens
     await act(async () => {
       window.dispatchEvent(
-        new StorageEvent("storage", { key: "ecom.refreshToken" }),
+        new StorageEvent("storage", {
+          key: "ecom.refreshToken",
+          oldValue: "r",
+          newValue: null,
+        }),
       );
     });
 
@@ -336,7 +343,7 @@ describe("the auth context does not change for nothing (AC-6)", () => {
     renderProvider(queryClient, child);
     const before = renders;
 
-    // The provider renders (its session counter changes) but status, user and cart count do not
+    // The session is told it ended (it already was) but status and user do not change
     act(() => {
       session.notifyExpired();
     });
@@ -347,7 +354,7 @@ describe("the auth context does not change for nothing (AC-6)", () => {
     expect(renders).toBe(before);
   });
 
-  it("does render again when what it holds really changes (the cart count)", async () => {
+  it("does render again when what it holds really changes (the user)", async () => {
     session.set({ accessToken: "a", refreshToken: "r" });
     vi.spyOn(api, "get").mockImplementation(((path: string) =>
       Promise.resolve(

@@ -3,10 +3,10 @@ import type { UserProfile, AuthStatus } from "@/types";
 
 export type { UserProfile, AuthStatus };
 
+/** Who is signed in, and the two ways to change it. The cart count is not here: see `useCartCount`. */
 export interface AuthContextValue {
   status: AuthStatus;
   user: UserProfile | null;
-  cartCount: number;
   login: (tokens: {
     accessToken: string;
     refreshToken: string;

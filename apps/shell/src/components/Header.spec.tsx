@@ -1,9 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { session } from "@ecom/api";
 import { catalogService } from "@/services/catalog.service.ts";
+import { cartService } from "@/services/cart.service.ts";
+import { GUEST_CART_STORAGE_KEY } from "@/utils/cart.ts";
 import { Header } from "./Header.tsx";
 import {
   AuthContext,
@@ -14,7 +17,6 @@ function renderHeader(authValue: Partial<AuthContextValue>, initialUrl = "/") {
   const fullValue: AuthContextValue = {
     status: "guest",
     user: null,
-    cartCount: 0,
     login: vi.fn(),
     logout: vi.fn(),
     ...authValue,
@@ -37,6 +39,8 @@ function renderHeader(authValue: Partial<AuthContextValue>, initialUrl = "/") {
 
 beforeEach(() => {
   vi.restoreAllMocks();
+  session.clear();
+  localStorage.clear();
   // The header asks the API for the categories of its second row: here there are none
   vi.spyOn(catalogService, "getCategories").mockResolvedValue([]);
 });
@@ -111,38 +115,44 @@ describe("Header (AC-18, AC-20, AC-21)", () => {
     expect(screen.queryByText("A")).not.toBeInTheDocument();
   });
 
-  it("shows cart badge when cart has items (both guest and signedIn)", () => {
-    const { rerender } = renderHeader({
-      status: "signedIn",
-      cartCount: 3,
-    });
+  it("shows the line count of the server cart for a login (AC-21)", async () => {
+    session.set({ accessToken: "a", refreshToken: "r" });
+    vi.spyOn(cartService, "getCart").mockResolvedValue({
+      data: { lineCount: 3 },
+    } as never);
 
-    expect(screen.getByText("3")).toBeInTheDocument();
+    renderHeader({ status: "signedIn" });
+
+    expect(await screen.findByText("3")).toBeInTheDocument();
     expect(screen.getByLabelText("Giỏ hàng, 3 sản phẩm")).toBeInTheDocument();
-
-    rerender(
-      <QueryClientProvider client={new QueryClient()}>
-        <AuthContext.Provider
-          value={{
-            status: "guest",
-            user: null,
-            cartCount: 2,
-            login: vi.fn(),
-            logout: vi.fn(),
-          }}
-        >
-          <MemoryRouter>
-            <Header />
-          </MemoryRouter>
-        </AuthContext.Provider>
-      </QueryClientProvider>,
-    );
-    expect(screen.getByText("2")).toBeInTheDocument();
-    expect(screen.getByLabelText("Giỏ hàng, 2 sản phẩm")).toBeInTheDocument();
   });
 
-  it("hides cart badge when cartCount is 0", () => {
-    renderHeader({ status: "signedIn", cartCount: 0 });
+  it("counts the cart kept in the browser for a guest, without asking the server (AC-21)", () => {
+    localStorage.setItem(
+      GUEST_CART_STORAGE_KEY,
+      JSON.stringify([
+        { skuId: "A", quantity: 1 },
+        { skuId: "B", quantity: 2 },
+      ]),
+    );
+    const getCart = vi.spyOn(cartService, "getCart");
+
+    renderHeader({ status: "guest" });
+
+    expect(screen.getByText("2")).toBeInTheDocument();
+    expect(screen.getByLabelText("Giỏ hàng, 2 sản phẩm")).toBeInTheDocument();
+    expect(getCart).not.toHaveBeenCalled();
+  });
+
+  it("hides cart badge when the cart is empty", async () => {
+    session.set({ accessToken: "a", refreshToken: "r" });
+    const getCart = vi.spyOn(cartService, "getCart").mockResolvedValue({
+      data: { lineCount: 0 },
+    } as never);
+
+    renderHeader({ status: "signedIn" });
+
+    await waitFor(() => expect(getCart).toHaveBeenCalled());
     expect(screen.queryByText("0")).not.toBeInTheDocument();
     expect(screen.getByLabelText("Giỏ hàng, đang trống")).toBeInTheDocument();
   });

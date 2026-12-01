@@ -105,4 +105,57 @@ describe("session", () => {
     expect(first).toHaveBeenCalledTimes(2);
     expect(second).toHaveBeenCalledTimes(1);
   });
+
+  describe("subscribe (AC-27)", () => {
+    it("tells every listener about set and clear, and stops after unsubscribing", () => {
+      vi.stubGlobal("localStorage", fakeStorage());
+      const session = createSession();
+      const listener = vi.fn();
+      const stop = session.subscribe(listener);
+
+      session.set({ accessToken: "A", refreshToken: "R" });
+      session.clear();
+      stop();
+      session.set({ accessToken: "A", refreshToken: "R" });
+
+      expect(listener).toHaveBeenCalledTimes(2);
+    });
+
+    it("tells listeners when another tab writes or removes a token, and only then", () => {
+      vi.stubGlobal("localStorage", fakeStorage());
+      const target = new EventTarget();
+      vi.stubGlobal("window", target);
+      const session = createSession();
+      const listener = vi.fn();
+      const stop = session.subscribe(listener);
+      const storageEvent = (key: string | null) =>
+        Object.assign(new Event("storage"), { key });
+
+      target.dispatchEvent(storageEvent("ecom.accessToken"));
+      target.dispatchEvent(storageEvent("ecom.refreshToken"));
+      target.dispatchEvent(storageEvent(null)); // the whole storage was cleared
+      target.dispatchEvent(storageEvent("ecom_guest_cart"));
+      expect(listener).toHaveBeenCalledTimes(3);
+
+      stop();
+      target.dispatchEvent(storageEvent("ecom.accessToken"));
+      expect(listener).toHaveBeenCalledTimes(3);
+    });
+
+    it("keeps going when a listener throws", () => {
+      vi.stubGlobal("localStorage", fakeStorage());
+      const session = createSession();
+      const after = vi.fn();
+      session.subscribe(() => {
+        throw new Error("broken listener");
+      });
+      session.subscribe(after);
+
+      expect(() =>
+        session.set({ accessToken: "A", refreshToken: "R" }),
+      ).not.toThrow();
+      expect(session.getAccessToken()).toBe("A");
+      expect(after).toHaveBeenCalledTimes(1);
+    });
+  });
 });
