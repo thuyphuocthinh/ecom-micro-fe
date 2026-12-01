@@ -1,15 +1,19 @@
 import { useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { Button, Icon, Textarea } from "@ecom/ui";
+import { Button, Icon, Textarea, Tooltip } from "@ecom/ui";
 import { AI_COMPOSER_LIMITS } from "../constants/ai-assistant.constants.ts";
 
 export interface AiChatComposerProps {
   disabled?: boolean;
+  isStreaming?: boolean;
   onSubmit: (value: string) => void;
+  onStop?: () => void;
 }
 
 export function AiChatComposer({
   disabled = false,
+  isStreaming = false,
   onSubmit,
+  onStop,
 }: AiChatComposerProps) {
   const [value, setValue] = useState("");
   const [isOverflowing, setIsOverflowing] = useState(false);
@@ -69,16 +73,31 @@ export function AiChatComposer({
         aria-label="Nội dung tin nhắn gửi trợ lý"
         className={`max-h-[120px] ${isOverflowing ? "overflow-y-auto" : "overflow-y-hidden"}`}
       />
-      <Button
-        type="submit"
-        variant="primary"
-        size="icon"
-        disabled={disabled || !value.trim()}
-        aria-label="Gửi tin nhắn"
-        className="shrink-0"
-      >
-        <Icon name="send" size={16} />
-      </Button>
+      {isStreaming ? (
+        <Tooltip content="Dừng phản hồi" side="top">
+          <Button
+            type="button"
+            variant="secondary"
+            size="icon"
+            onClick={onStop}
+            aria-label="Dừng phản hồi"
+            className="shrink-0"
+          >
+            <Icon name="square" size={14} />
+          </Button>
+        </Tooltip>
+      ) : (
+        <Button
+          type="submit"
+          variant="primary"
+          size="icon"
+          disabled={disabled || !value.trim()}
+          aria-label="Gửi tin nhắn"
+          className="shrink-0"
+        >
+          <Icon name="send" size={16} />
+        </Button>
+      )}
     </form>
   );
 }

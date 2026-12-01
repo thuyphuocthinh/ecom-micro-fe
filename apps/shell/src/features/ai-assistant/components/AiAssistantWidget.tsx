@@ -26,6 +26,7 @@ export function AiAssistantWidget() {
           isReconnecting={chat.isReconnecting}
           reconnectNotice={chat.reconnectNotice}
           onSend={chat.sendMessage}
+          onStop={chat.stopGenerating}
           onReset={chat.resetChat}
           onClose={() => setIsOpen(false)}
           onNavigate={() => setIsOpen(false)}

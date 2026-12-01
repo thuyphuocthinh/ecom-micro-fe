@@ -32,6 +32,7 @@ export type IconName =
   | "bot"
   | "square-pen"
   | "send"
+  | "square"
   | "chevron-right";
 
 export interface IconProps extends ComponentProps<"svg"> {
@@ -231,6 +232,7 @@ const iconPaths: Record<IconName, () => ReactNode> = {
       <path d="M22 2 11 13" />
     </>
   ),
+  square: () => <rect x="6" y="6" width="12" height="12" rx="2" />,
   "chevron-right": () => <path d="m9 18 6-6-6-6" />,
 };
 

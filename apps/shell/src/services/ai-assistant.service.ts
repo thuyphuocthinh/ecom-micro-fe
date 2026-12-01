@@ -127,4 +127,30 @@ export const aiAssistantService = {
       onMessage: (_event, data) => mapUpstreamChunk(data, handlers.onEvent),
     });
   },
+
+  stopTurn(params: {
+    sessionId: string;
+    messageId: string;
+    isAuthenticated: boolean;
+  }): Promise<unknown> {
+    const path = params.isAuthenticated
+      ? AI_CHAT_ROUTES.USER_STOP
+      : AI_CHAT_ROUTES.GUEST_STOP;
+
+    const postUntyped = api.post as unknown as (
+      route: string,
+      options: {
+        body: { sessionId: string; messageId: string };
+        silent?: boolean;
+      },
+    ) => Promise<unknown>;
+
+    return postUntyped(path, {
+      body: {
+        sessionId: params.sessionId,
+        messageId: params.messageId,
+      },
+      silent: true,
+    });
+  },
 };

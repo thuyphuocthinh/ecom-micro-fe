@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useReducer, useRef } from "react";
 import { useAuth } from "@/features/auth";
+import { aiAssistantService } from "@/services/ai-assistant.service.ts";
 import { AI_UI_COPY } from "../constants/ai-assistant.constants.ts";
 import {
   aiChatReducer,
@@ -18,14 +19,35 @@ export function useAiAssistantChat() {
   const abortRef = useRef<AbortController | null>(null);
   const prevSignedInRef = useRef(isSignedIn);
 
+  const notifyStopBackend = useCallback(
+    (sessionId: string | null, messageId: string | null) => {
+      if (!sessionId || !messageId) return;
+      void aiAssistantService
+        .stopTurn({
+          sessionId,
+          messageId,
+          isAuthenticated: isSignedIn,
+        })
+        .catch(() => {});
+    },
+    [isSignedIn],
+  );
+
   const resetChat = useCallback(() => {
+    notifyStopBackend(state.sessionId, state.activeMessageId);
     abortRef.current?.abort();
     abortRef.current = null;
     const greeting = isSignedIn
       ? AI_UI_COPY.CUSTOMER_GREETING(user?.displayName)
       : AI_UI_COPY.GUEST_GREETING;
     dispatch({ type: "RESET", greeting });
-  }, [isSignedIn, user?.displayName]);
+  }, [
+    isSignedIn,
+    notifyStopBackend,
+    state.activeMessageId,
+    state.sessionId,
+    user?.displayName,
+  ]);
 
   useEffect(() => {
     if (status === "checking" || prevSignedInRef.current === isSignedIn) return;
@@ -67,6 +89,14 @@ export function useAiAssistantChat() {
     [isSignedIn, state.phase, state.sessionId],
   );
 
+  const stopGenerating = useCallback(() => {
+    const { sessionId, activeMessageId } = state;
+    abortRef.current?.abort();
+    abortRef.current = null;
+    dispatch({ type: "TURN_FINISHED" });
+    notifyStopBackend(sessionId, activeMessageId);
+  }, [notifyStopBackend, state]);
+
   return {
     isSignedIn,
     messages: state.messages,
@@ -74,6 +104,7 @@ export function useAiAssistantChat() {
     isReconnecting: state.phase === "reconnecting",
     reconnectNotice: state.reconnectNotice,
     sendMessage,
+    stopGenerating,
     resetChat,
   };
 }

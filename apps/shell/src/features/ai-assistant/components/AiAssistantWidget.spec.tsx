@@ -21,7 +21,6 @@ function renderWidget(isSignedIn = false) {
           user: isSignedIn
             ? ({ id: "u1", displayName: "Minh Anh" } as never)
             : null,
-          cartCount: 0,
           login: vi.fn(),
           logout: vi.fn(),
         }}

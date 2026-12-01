@@ -29,4 +29,20 @@ describe("AiChatComposer (AC-3)", () => {
     expect(textarea.className).toContain("overflow-y-hidden");
     expect(textarea.className).not.toContain("overflow-y-auto");
   });
+
+  it("shows stop button when streaming and invokes onStop on click", async () => {
+    const user = userEvent.setup();
+    const onStop = vi.fn();
+
+    render(<AiChatComposer onSubmit={vi.fn()} isStreaming onStop={onStop} />);
+
+    expect(
+      screen.queryByRole("button", { name: "Gửi tin nhắn" }),
+    ).not.toBeInTheDocument();
+
+    const stopBtn = screen.getByRole("button", { name: "Dừng phản hồi" });
+    await user.click(stopBtn);
+
+    expect(onStop).toHaveBeenCalledTimes(1);
+  });
 });

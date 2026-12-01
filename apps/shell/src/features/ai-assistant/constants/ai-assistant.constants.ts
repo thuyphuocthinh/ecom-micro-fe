@@ -1,6 +1,8 @@
 export const AI_CHAT_ROUTES = {
   GUEST_CHAT: "/ai/guest/chat",
+  GUEST_STOP: "/ai/guest/stop",
   USER_CHAT: "/ai/chat",
+  USER_STOP: "/ai/stop",
   RECONNECT_STREAM: "/ai/stream",
   APPROVE: "/ai/approve",
 } as const;

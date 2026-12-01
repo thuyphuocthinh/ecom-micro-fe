@@ -21,7 +21,6 @@ function makeWrapper(status: AuthStatus, displayName?: string) {
             status === "signedIn"
               ? ({ id: "u1", displayName: displayName ?? "Minh Anh" } as never)
               : null,
-          cartCount: 0,
           login: vi.fn(),
           logout: vi.fn(),
         },
@@ -114,5 +113,62 @@ describe("useAiAssistantChat", () => {
     expect(result.current.isSignedIn).toBe(false);
     expect(result.current.messages).toHaveLength(1);
     expect(result.current.messages[0].showStarters).toBe(true);
+  });
+
+  it("aborts active stream and calls stopTurn when stopGenerating is called", async () => {
+    let capturedSignal: AbortSignal | undefined;
+    let resolvePending!: () => void;
+
+    vi.spyOn(aiAssistantService, "sendMessageStream").mockImplementationOnce(
+      async (_params, handlers) => {
+        capturedSignal = handlers.signal;
+        handlers.onSessionId?.("sess-stop");
+        handlers.onEvent({
+          type: AI_STREAM_EVENTS.MESSAGE_STARTED,
+          messageId: "msg-stop",
+        });
+        await new Promise<void>((resolve) => {
+          resolvePending = resolve;
+          handlers.signal?.addEventListener("abort", () => resolve(), {
+            once: true,
+          });
+        });
+      },
+    );
+
+    const stopTurnSpy = vi
+      .spyOn(aiAssistantService, "stopTurn")
+      .mockResolvedValueOnce(undefined);
+
+    const { result } = renderHook(() => useAiAssistantChat(), {
+      wrapper: makeWrapper("guest"),
+    });
+
+    let pendingSend!: Promise<void>;
+    act(() => {
+      pendingSend = result.current.sendMessage("Tìm áo khoác");
+    });
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(result.current.isStreaming).toBe(true);
+
+    act(() => {
+      result.current.stopGenerating();
+    });
+
+    expect(capturedSignal?.aborted).toBe(true);
+    expect(result.current.isStreaming).toBe(false);
+    expect(stopTurnSpy).toHaveBeenCalledWith({
+      sessionId: "sess-stop",
+      messageId: "msg-stop",
+      isAuthenticated: false,
+    });
+
+    resolvePending?.();
+    await act(async () => {
+      await pendingSend;
+    });
   });
 });
