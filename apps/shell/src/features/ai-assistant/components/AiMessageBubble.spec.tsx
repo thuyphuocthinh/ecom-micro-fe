@@ -105,4 +105,69 @@ describe("AiMessageBubble", () => {
     );
     expect(onNavigate).toHaveBeenCalledTimes(2);
   });
+
+  it("renders user attached image thumbnails and HITL approval card actions", async () => {
+    const onDecision = vi.fn();
+    const approval = {
+      sessionId: "sess-1",
+      messageId: "ckpt-1",
+      toolName: "cancel_my_order",
+      summary: "Hủy đơn hàng #ORD-77",
+      preview: "orderId: ord-77",
+      status: "pending" as const,
+    };
+
+    const { rerender } = render(
+      <MemoryRouter>
+        <AiMessageBubble
+          message={{
+            id: "u-img",
+            role: "user",
+            content: "Tìm mẫu giống ảnh này",
+            images: ["https://cdn.example.com/item.webp"],
+          }}
+          isSignedIn
+          isLast={false}
+          isStreaming={false}
+          onSelectStarter={vi.fn()}
+          onRetryReset={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+
+    const attachedImg = screen.getByRole("img", { name: "Ảnh đính kèm" });
+    expect(attachedImg).toHaveAttribute(
+      "src",
+      "https://cdn.example.com/item.webp",
+    );
+
+    rerender(
+      <MemoryRouter>
+        <AiMessageBubble
+          message={{
+            id: "a-hitl",
+            role: "assistant",
+            content: "Bạn xác nhận hủy đơn nhé?",
+            approval,
+          }}
+          isSignedIn
+          isLast
+          isStreaming={false}
+          onSelectStarter={vi.fn()}
+          onRetryReset={vi.fn()}
+          onApprovalDecision={onDecision}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText("Xác nhận hủy đơn hàng")).toBeInTheDocument();
+    expect(screen.getByText("Chờ xác nhận")).toBeInTheDocument();
+    expect(screen.getByText("Hủy đơn hàng #ORD-77")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Xác nhận" }));
+    expect(onDecision).toHaveBeenCalledWith("a-hitl", approval, "approve");
+
+    await userEvent.click(screen.getByRole("button", { name: "Từ chối" }));
+    expect(onDecision).toHaveBeenCalledWith("a-hitl", approval, "reject");
+  });
 });

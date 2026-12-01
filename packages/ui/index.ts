@@ -23,3 +23,4 @@ export * from "./src/ImageViewer";
 export * from "./src/Checkbox";
 export * from "./src/Radio";
 export * from "./src/RadioGroup";
+export * from "./src/FileTrigger";

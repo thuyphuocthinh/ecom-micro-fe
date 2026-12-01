@@ -112,6 +112,23 @@ function toCheckoutDraft(
     ? payload.warnings.filter((w): w is string => typeof w === "string")
     : [];
 
+  const addressId =
+    typeof payload.addressId === "string" && payload.addressId.trim()
+      ? payload.addressId.trim()
+      : undefined;
+  const rawEstimatedShipping =
+    typeof payload.estimatedShippingFee === "number"
+      ? payload.estimatedShippingFee
+      : undefined;
+  const shippingFee =
+    rawEstimatedShipping !== undefined
+      ? rawEstimatedShipping > 0 || Boolean(addressId)
+        ? rawEstimatedShipping
+        : undefined
+      : typeof payload.shippingFee === "number"
+        ? payload.shippingFee
+        : undefined;
+
   return {
     items,
     subtotal: typeof payload.subtotal === "number" ? payload.subtotal : 0,
@@ -119,14 +136,14 @@ function toCheckoutDraft(
       typeof payload.voucherCode === "string" ? payload.voucherCode : undefined,
     discountAmount:
       typeof payload.discountAmount === "number" ? payload.discountAmount : 0,
-    shippingFee:
-      typeof payload.shippingFee === "number" ? payload.shippingFee : undefined,
+    shippingFee,
     estimatedTotal:
       typeof payload.estimatedTotal === "number"
         ? payload.estimatedTotal
         : typeof payload.subtotal === "number"
           ? payload.subtotal
           : 0,
+    addressId,
     warnings,
   };
 }

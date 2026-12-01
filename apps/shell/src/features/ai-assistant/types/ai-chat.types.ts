@@ -27,22 +27,42 @@ export interface AiCheckoutDraftData {
   discountAmount: number;
   shippingFee?: number;
   estimatedTotal: number;
+  addressId?: string;
   warnings: string[];
+}
+
+export interface AiPendingApproval {
+  sessionId: string;
+  /** UUID của checkpoint message do Agents phát trong data-approval. */
+  messageId: string;
+  toolName: string;
+  summary: string;
+  preview?: string;
+  status: "pending" | "submitting" | "approved" | "rejected";
+}
+
+export interface AiUploadedImage {
+  url: string;
+  mimeType: string;
+  sizeBytes: number;
 }
 
 export interface AiChatMessage {
   id: string;
   role: "user" | "assistant";
   content: string;
+  images?: string[];
   showStarters?: boolean;
   productCards?: AiProductCardData[];
   checkoutDraft?: AiCheckoutDraftData;
+  approval?: AiPendingApproval;
   errorMessage?: string;
 }
 
 export interface AiChatSendParams {
   prompt: string;
   sessionId?: string;
+  images?: string[];
   isAuthenticated: boolean;
 }
 
@@ -55,5 +75,9 @@ export type AiStreamEvent =
       type: typeof AI_STREAM_EVENTS.TOOL_FINISHED;
       toolName: string;
       output: unknown;
+    }
+  | {
+      type: typeof AI_STREAM_EVENTS.APPROVAL_REQUESTED;
+      rawPayload: Record<string, unknown>;
     }
   | { type: typeof AI_STREAM_EVENTS.STREAM_ERROR; message: string };

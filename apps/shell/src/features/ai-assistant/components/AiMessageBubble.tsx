@@ -1,6 +1,10 @@
-import { Button, Icon, Tooltip } from "@ecom/ui";
+import { Button, Icon, Image, Tooltip } from "@ecom/ui";
 import { useSmoothStreamedText } from "../hooks/useSmoothStreamedText.ts";
-import type { AiChatMessage } from "../types/ai-chat.types.ts";
+import type {
+  AiChatMessage,
+  AiPendingApproval,
+} from "../types/ai-chat.types.ts";
+import { AiApprovalCard } from "./AiApprovalCard.tsx";
 import { AiCheckoutDraftCard } from "./AiCheckoutDraftCard.tsx";
 import { AiMarkdownContent } from "./AiMarkdownContent.tsx";
 import { AiProductCard } from "./AiProductCard.tsx";
@@ -12,7 +16,13 @@ export interface AiMessageBubbleProps {
   isLast: boolean;
   isStreaming: boolean;
   onSelectStarter: (prompt: string) => void;
-  onRetryReset: () => void;
+  onRetry?: () => void;
+  onRetryReset?: () => void;
+  onApprovalDecision?: (
+    assistantLocalId: string,
+    approval: AiPendingApproval,
+    action: "approve" | "reject",
+  ) => void;
   onNavigate?: () => void;
 }
 
@@ -22,9 +32,12 @@ export function AiMessageBubble({
   isLast,
   isStreaming,
   onSelectStarter,
+  onRetry,
   onRetryReset,
+  onApprovalDecision,
   onNavigate,
 }: AiMessageBubbleProps) {
+  const handleRetry = onRetry ?? onRetryReset;
   const renderedContent = useSmoothStreamedText(
     message.content,
     message.role === "assistant" && isLast && isStreaming,
@@ -32,8 +45,21 @@ export function AiMessageBubble({
   if (message.role === "user") {
     return (
       <div className="flex justify-end">
-        <div className="max-w-[85%] rounded-card rounded-br-xs px-3.5 py-2.5 bg-brand text-white text-[13.5px] leading-relaxed shadow-xs whitespace-pre-line">
-          {message.content}
+        <div className="max-w-[85%] rounded-card rounded-br-xs px-3.5 py-2.5 bg-brand text-white text-[13.5px] leading-relaxed shadow-xs whitespace-pre-line space-y-2">
+          {message.images && message.images.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {message.images.map((url) => (
+                <Image
+                  key={url}
+                  src={url}
+                  alt="Ảnh đính kèm"
+                  className="size-14 rounded-control object-cover border border-white/25"
+                  fallback={null}
+                />
+              ))}
+            </div>
+          )}
+          <div>{message.content}</div>
         </div>
       </div>
     );
@@ -52,7 +78,7 @@ export function AiMessageBubble({
               variant="ghost"
               size="icon-sm"
               shape="pill"
-              onClick={onRetryReset}
+              onClick={handleRetry}
               aria-label="Thử lại"
               className="shrink-0"
             >
@@ -67,7 +93,8 @@ export function AiMessageBubble({
   const hasVisibleBody =
     Boolean(message.content) ||
     Boolean(message.productCards?.length) ||
-    Boolean(message.checkoutDraft);
+    Boolean(message.checkoutDraft) ||
+    Boolean(message.approval);
 
   if (!hasVisibleBody) return null;
 
@@ -92,6 +119,15 @@ export function AiMessageBubble({
             <AiCheckoutDraftCard
               draft={message.checkoutDraft}
               onNavigate={onNavigate}
+            />
+          )}
+          {message.approval && onApprovalDecision && (
+            <AiApprovalCard
+              approval={message.approval}
+              disabled={isStreaming}
+              onDecision={(action) =>
+                onApprovalDecision(message.id, message.approval!, action)
+              }
             />
           )}
         </div>

@@ -45,4 +45,50 @@ describe("AiChatComposer (AC-3)", () => {
 
     expect(onStop).toHaveBeenCalledTimes(1);
   });
+
+  it("hides attach image button for guests and uploads/submits image URLs when enabled", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    const onUploadImage = vi
+      .fn<(file: File) => Promise<string>>()
+      .mockResolvedValue("https://cdn.example.com/uploaded.webp");
+
+    const { rerender, container } = render(
+      <AiChatComposer onSubmit={onSubmit} canAttachImages={false} />,
+    );
+    expect(
+      screen.queryByRole("button", { name: "Đính kèm ảnh" }),
+    ).not.toBeInTheDocument();
+
+    rerender(
+      <AiChatComposer
+        onSubmit={onSubmit}
+        canAttachImages
+        onUploadImage={onUploadImage}
+      />,
+    );
+    expect(
+      screen.getByRole("button", { name: "Đính kèm ảnh" }),
+    ).toBeInTheDocument();
+
+    const fileInput = container.querySelector(
+      'input[type="file"]',
+    ) as HTMLInputElement;
+    const file = new File([new Uint8Array([1, 2, 3])], "shoe.webp", {
+      type: "image/webp",
+    });
+    await user.upload(fileInput, file);
+
+    expect(onUploadImage).toHaveBeenCalledWith(file);
+    expect(await screen.findByAltText("Ảnh sắp gửi")).toHaveAttribute(
+      "src",
+      "https://cdn.example.com/uploaded.webp",
+    );
+
+    const textarea = screen.getByLabelText("Nội dung tin nhắn gửi trợ lý");
+    await user.type(textarea, "Tìm đôi giày giống ảnh{Enter}");
+    expect(onSubmit).toHaveBeenCalledWith("Tìm đôi giày giống ảnh", [
+      "https://cdn.example.com/uploaded.webp",
+    ]);
+  });
 });

@@ -27,6 +27,7 @@ interface UntypedOptions {
   params?: Record<string, string | number>;
   query?: Record<string, unknown>;
   body?: unknown;
+  headers?: Record<string, string>;
   idempotencyKey?: string;
   signal?: AbortSignal;
   /** The page handles the failure itself: do not report it to the error listeners. */
@@ -38,6 +39,7 @@ interface UntypedOptions {
 export interface StreamOptions {
   params?: Record<string, string | number>;
   query?: Record<string, unknown>;
+  headers?: Record<string, string>;
   /** Stops the stream. Cancelling is not a failure: `stream` just returns. */
   signal?: AbortSignal;
   /** Called with response headers once the stream opens (e.g. `x-playground-session`). */
@@ -136,6 +138,7 @@ export function createApiClient(config: ApiClientConfig = {}) {
     accessToken: string | null,
   ): Promise<Response> {
     const headers: Record<string, string> = {
+      ...options.headers,
       Accept: options.accept ?? "application/json",
     };
     if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
@@ -339,6 +342,7 @@ export function createApiClient(config: ApiClientConfig = {}) {
     const url = buildUrl(path, options);
     const asked: UntypedOptions = {
       body: method === "post" ? options.body : undefined,
+      headers: options.headers,
       signal: options.signal,
       accept: "text/event-stream",
     };

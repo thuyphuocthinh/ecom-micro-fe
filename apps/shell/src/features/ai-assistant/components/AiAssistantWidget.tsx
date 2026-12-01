@@ -24,8 +24,12 @@ export function AiAssistantWidget() {
           messages={chat.messages}
           isStreaming={chat.isStreaming}
           isReconnecting={chat.isReconnecting}
+          activeToolName={chat.activeToolName}
           reconnectNotice={chat.reconnectNotice}
           onSend={chat.sendMessage}
+          onRetry={chat.retryLastFailed}
+          onApprovalDecision={chat.decideApproval}
+          onUploadImage={chat.uploadImage}
           onStop={chat.stopGenerating}
           onReset={chat.resetChat}
           onClose={() => setIsOpen(false)}

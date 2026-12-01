@@ -53,7 +53,12 @@ describe("aiAssistantService", () => {
 
     expect(postStreamSpy).toHaveBeenCalledWith(
       AI_CHAT_ROUTES.GUEST_CHAT,
-      expect.objectContaining({ body: { prompt: "Tìm áo" } }),
+      expect.objectContaining({
+        body: { prompt: "Tìm áo" },
+        headers: {
+          [AI_SSE_HEADERS.GUEST_ID]: expect.any(String),
+        },
+      }),
     );
     expect(capturedSid).toBe("sess-guest-1");
     expect(events).toEqual([
@@ -92,6 +97,19 @@ describe("aiAssistantService", () => {
       AI_CHAT_ROUTES.RECONNECT_STREAM,
       expect.objectContaining({
         query: { sessionId: "sess-1", messageId: "msg-9" },
+        headers: undefined,
+      }),
+    );
+
+    await aiAssistantService.reconnectStream(
+      { sessionId: "sess-guest", messageId: "msg-g1", isAuthenticated: false },
+      { onEvent: vi.fn() },
+    );
+    expect(streamSpy).toHaveBeenCalledWith(
+      AI_CHAT_ROUTES.GUEST_STREAM,
+      expect.objectContaining({
+        query: { sessionId: "sess-guest", messageId: "msg-g1" },
+        headers: { [AI_SSE_HEADERS.GUEST_ID]: expect.any(String) },
       }),
     );
   });
@@ -132,6 +150,131 @@ describe("aiAssistantService", () => {
       {
         type: AI_STREAM_EVENTS.STREAM_ERROR,
         message: AI_UI_COPY.DEFAULT_ERROR,
+      },
+    ]);
+  });
+
+  it("maps data-approval chunk, forwards images, submits approveAction, and uploads image via FormData", async () => {
+    const postStreamSpy = vi
+      .spyOn(api, "postStream")
+      .mockImplementation(async (_path, options) => {
+        options.onMessage("message", {
+          type: AI_UPSTREAM_EVENTS.DATA_APPROVAL,
+          data: {
+            messageId: "ckpt-1",
+            tool: AI_TOOL_NAMES.CANCEL_MY_ORDER,
+            friendlySummary: "Hủy đơn hàng #ORD-1",
+            preview: "orderId: ord-1",
+          },
+        });
+      });
+
+    const events: unknown[] = [];
+    await aiAssistantService.sendMessageStream(
+      {
+        prompt: "Hủy giúp mình đơn #ORD-1",
+        sessionId: "sess-1",
+        isAuthenticated: true,
+        images: ["https://cdn.example.com/a.webp"],
+      },
+      { onEvent: (evt) => events.push(evt) },
+    );
+
+    expect(postStreamSpy).toHaveBeenCalledWith(
+      AI_CHAT_ROUTES.USER_CHAT,
+      expect.objectContaining({
+        body: {
+          prompt: "Hủy giúp mình đơn #ORD-1",
+          sessionId: "sess-1",
+          images: ["https://cdn.example.com/a.webp"],
+        },
+      }),
+    );
+    expect(events).toEqual([
+      {
+        type: AI_STREAM_EVENTS.APPROVAL_REQUESTED,
+        rawPayload: {
+          type: AI_UPSTREAM_EVENTS.DATA_APPROVAL,
+          data: {
+            messageId: "ckpt-1",
+            tool: AI_TOOL_NAMES.CANCEL_MY_ORDER,
+            friendlySummary: "Hủy đơn hàng #ORD-1",
+            preview: "orderId: ord-1",
+          },
+        },
+      },
+    ]);
+
+    await aiAssistantService.approveAction(
+      {
+        sessionId: "sess-1",
+        messageId: "ckpt-1",
+        action: "approve",
+      },
+      { onEvent: vi.fn() },
+    );
+    expect(postStreamSpy).toHaveBeenLastCalledWith(
+      AI_CHAT_ROUTES.APPROVE,
+      expect.objectContaining({
+        body: {
+          sessionId: "sess-1",
+          messageId: "ckpt-1",
+          action: "approve",
+        },
+      }),
+    );
+
+    const postSpy = vi.spyOn(api, "post").mockResolvedValueOnce({
+      data: {
+        url: "https://cdn.example.com/uploaded.webp",
+        mimeType: "image/webp",
+        sizeBytes: 1024,
+      },
+    } as never);
+    const file = new File([new Uint8Array([1, 2, 3])], "photo.webp", {
+      type: "image/webp",
+    });
+    const uploaded = await aiAssistantService.uploadImage(file);
+    expect(uploaded.url).toBe("https://cdn.example.com/uploaded.webp");
+    expect(postSpy).toHaveBeenCalledWith(
+      AI_CHAT_ROUTES.UPLOAD_IMAGE,
+      expect.objectContaining({
+        body: expect.any(FormData),
+      }),
+    );
+  });
+
+  it("resolves toolName on tool-output-available via toolCallId and strips provider prefix", async () => {
+    vi.spyOn(api, "postStream").mockImplementationOnce(
+      async (_path, options) => {
+        options.onMessage("message", {
+          type: AI_UPSTREAM_EVENTS.TOOL_INPUT,
+          toolCallId: "tc-1",
+          toolName: `ecom_customer:${AI_TOOL_NAMES.SEARCH_PRODUCTS}`,
+        });
+        options.onMessage("message", {
+          type: AI_UPSTREAM_EVENTS.TOOL_OUTPUT,
+          toolCallId: "tc-1",
+          output: { items: [{ id: "p-1" }] },
+        });
+      },
+    );
+
+    const events: unknown[] = [];
+    await aiAssistantService.sendMessageStream(
+      { prompt: "Tìm áo", isAuthenticated: true },
+      { onEvent: (evt) => events.push(evt) },
+    );
+
+    expect(events).toEqual([
+      {
+        type: AI_STREAM_EVENTS.TOOL_STARTED,
+        toolName: AI_TOOL_NAMES.SEARCH_PRODUCTS,
+      },
+      {
+        type: AI_STREAM_EVENTS.TOOL_FINISHED,
+        toolName: AI_TOOL_NAMES.SEARCH_PRODUCTS,
+        output: { items: [{ id: "p-1" }] },
       },
     ]);
   });

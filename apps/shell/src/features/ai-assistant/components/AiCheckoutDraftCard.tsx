@@ -12,6 +12,13 @@ export function AiCheckoutDraftCard({
   draft,
   onNavigate,
 }: AiCheckoutDraftCardProps) {
+  const checkoutParams = new URLSearchParams();
+  if (draft.addressId) checkoutParams.set("addressId", draft.addressId);
+  if (draft.voucherCode) checkoutParams.set("voucherCode", draft.voucherCode);
+  const checkoutHref = checkoutParams.toString()
+    ? `/checkout?${checkoutParams.toString()}`
+    : "/checkout";
+
   return (
     <div className="mt-2.5 bg-canvas border border-line rounded-card p-3 space-y-2.5">
       <div className="flex items-center justify-between gap-2 pb-2 border-b border-line">
@@ -81,7 +88,7 @@ export function AiCheckoutDraftCard({
       </div>
 
       <Link
-        to="/checkout"
+        to={checkoutHref}
         onClick={onNavigate}
         className={`${buttonClasses({ variant: "primary", size: "sm" })} w-full`}
       >

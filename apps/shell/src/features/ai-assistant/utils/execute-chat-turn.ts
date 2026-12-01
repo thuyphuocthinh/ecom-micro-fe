@@ -10,6 +10,7 @@ import type { AiStreamEvent } from "../types/ai-chat.types.ts";
 
 export interface TurnExecutionContext {
   prompt: string;
+  images?: string[];
   sessionId: string | null;
   isSignedIn: boolean;
   signal: AbortSignal;
@@ -43,6 +44,7 @@ export async function executeChatTurn(
     await aiAssistantService.sendMessageStream(
       {
         prompt: ctx.prompt,
+        images: ctx.images,
         sessionId: boundSessionId ?? undefined,
         isAuthenticated: ctx.isSignedIn,
       },
@@ -61,7 +63,6 @@ export async function executeChatTurn(
     const canReconnect =
       error instanceof ApiError &&
       error.code === CLIENT_ERROR_CODES.NETWORK &&
-      ctx.isSignedIn &&
       Boolean(boundSessionId) &&
       Boolean(boundMessageId);
 
@@ -69,7 +70,11 @@ export async function executeChatTurn(
       try {
         ctx.dispatch({ type: "RECONNECT_STARTED" });
         await aiAssistantService.reconnectStream(
-          { sessionId: boundSessionId, messageId: boundMessageId },
+          {
+            sessionId: boundSessionId,
+            messageId: boundMessageId,
+            isAuthenticated: ctx.isSignedIn,
+          },
           { signal: ctx.signal, onEvent: forwardEvent },
         );
         ctx.dispatch({ type: "RECONNECT_SUCCEEDED" });
@@ -79,6 +84,53 @@ export async function executeChatTurn(
       }
     }
 
+    const message =
+      error instanceof ApiError ? error.userMessage : AI_UI_COPY.DEFAULT_ERROR;
+    ctx.dispatch({ type: "TURN_FAILED", errorMessage: message });
+  }
+}
+
+export async function executeApprovalDecision(ctx: {
+  assistantLocalId: string;
+  sessionId: string;
+  messageId: string;
+  action: "approve" | "reject";
+  signal: AbortSignal;
+  dispatch: (action: AiChatAction) => void;
+}): Promise<void> {
+  ctx.dispatch({
+    type: "APPROVAL_SUBMITTING",
+    assistantLocalId: ctx.assistantLocalId,
+    decision: ctx.action,
+  });
+
+  try {
+    await aiAssistantService.approveAction(
+      {
+        sessionId: ctx.sessionId,
+        messageId: ctx.messageId,
+        action: ctx.action,
+      },
+      {
+        signal: ctx.signal,
+        onEvent: (event) => {
+          handleSideEffects(event);
+          ctx.dispatch({ type: "STREAM_EVENT", event });
+        },
+      },
+    );
+    ctx.dispatch({
+      type: "APPROVAL_SETTLED",
+      assistantLocalId: ctx.assistantLocalId,
+      status: ctx.action === "approve" ? "approved" : "rejected",
+    });
+  } catch (error) {
+    if (ctx.signal.aborted) return;
+    ctx.dispatch({
+      type: "APPROVAL_SETTLED",
+      assistantLocalId: ctx.assistantLocalId,
+      status: "pending",
+    });
     const message =
       error instanceof ApiError ? error.userMessage : AI_UI_COPY.DEFAULT_ERROR;
     ctx.dispatch({ type: "TURN_FAILED", errorMessage: message });

@@ -107,11 +107,14 @@ const mockWards: Ward[] = [
   { code: "001", name: "Phúc Xá", fullName: "Phường Phúc Xá", type: "WARD" },
 ];
 
-function renderWithProviders(ui: React.ReactElement) {
+function renderWithProviders(
+  ui: React.ReactElement,
+  initialEntries: string[] = ["/checkout"],
+) {
   const queryClient = createQueryClient();
   return render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter>{ui}</MemoryRouter>
+      <MemoryRouter initialEntries={initialEntries}>{ui}</MemoryRouter>
     </QueryClientProvider>,
   );
 }
@@ -729,6 +732,32 @@ describe("CheckoutPage with a voucher (a signed-in customer)", () => {
       await waitFor(() =>
         expect(toast.error).toHaveBeenCalledWith("Đặt hàng không thành công."),
       );
+    });
+
+    it("pre-fills addressId and voucherCode from AI checkout draft query params", async () => {
+      const user = userEvent.setup();
+      vi.mocked(voucherService.previewVoucher).mockResolvedValueOnce({
+        code: "AI50",
+        name: "Giảm 50k",
+        discountType: "FIXED",
+        discountAmount: 50000,
+        subtotal: 500000,
+        total: 450000,
+      } as VoucherPreview);
+
+      renderWithProviders(<CheckoutPage />, [
+        "/checkout?addressId=addr-work&voucherCode=AI50",
+      ]);
+
+      await user.click(await placeButton());
+
+      await waitFor(() =>
+        expect(checkoutService.placeOrder).toHaveBeenCalledTimes(1),
+      );
+      expect(bodyOfCall(0)).toMatchObject({
+        addressId: "addr-work",
+        voucherCode: "AI50",
+      });
     });
   });
 });

@@ -93,8 +93,9 @@ describe("AiAssistantWidget (AC-1, AC-2, AC-4)", () => {
             subtotal: 500000,
             voucherCode: "SALE50",
             discountAmount: 50000,
-            shippingFee: 32000,
+            estimatedShippingFee: 32000,
             estimatedTotal: 482000,
+            addressId: "addr-1",
             warnings: [],
           },
         });
@@ -115,7 +116,10 @@ describe("AiAssistantWidget (AC-1, AC-2, AC-4)", () => {
     const checkoutLink = await screen.findByRole("link", {
       name: /Đi tới trang Thanh toán/,
     });
-    expect(checkoutLink).toHaveAttribute("href", "/checkout");
+    expect(checkoutLink).toHaveAttribute(
+      "href",
+      "/checkout?addressId=addr-1&voucherCode=SALE50",
+    );
 
     await userEvent.click(
       screen.getByRole("button", { name: "Cuộc trò chuyện mới" }),

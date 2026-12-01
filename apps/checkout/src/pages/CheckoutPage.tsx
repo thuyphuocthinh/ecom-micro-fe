@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { useNavigate, Link } from "react-router";
+import { useNavigate, useSearchParams, Link } from "react-router";
 import { toast } from "sonner";
 import { ApiError, createIdempotencyKey } from "@ecom/api";
 import { Spinner, Button, Icon } from "@ecom/ui";
@@ -30,6 +30,9 @@ import type { PaymentMethod } from "@/types";
 
 export function CheckoutPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const requestedAddressId = searchParams.get("addressId")?.trim() || null;
+  const requestedVoucherCode = searchParams.get("voucherCode")?.trim() || null;
 
   // Queries
   const { data: cart, isLoading: isLoadingCart, isGuest } = useCartQuery();
@@ -72,10 +75,24 @@ export function CheckoutPage() {
   const isCartEmpty = !cart || cart.items.length === 0;
   const {
     code: chosenVoucher,
+    select: selectVoucher,
     clear: clearVoucher,
     reject: rejectVoucher,
   } = useSelectedVoucher();
   const voucher = useVoucherPreviewQuery(!isGuest && !isCartEmpty);
+
+  // Pre-fill voucher from AI checkout draft deep-link (once per code)
+  const appliedUrlVoucherRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (
+      !isGuest &&
+      requestedVoucherCode &&
+      appliedUrlVoucherRef.current !== requestedVoucherCode
+    ) {
+      appliedUrlVoucherRef.current = requestedVoucherCode;
+      selectVoucher(requestedVoucherCode);
+    }
+  }, [isGuest, requestedVoucherCode, selectVoucher]);
 
   // One attempt, one Idempotency-Key: pressing the button again after a temporary failure sends the
   // same key, so the order is made once. Anything the order depends on changing makes a new key.
@@ -87,15 +104,24 @@ export function CheckoutPage() {
     return attemptRef.current.key;
   };
 
-  // Initialize selected address once addresses load
+  // Initialize selected address once addresses load (preferring AI checkout draft addressId)
   const hasInitializedRef = useRef(false);
   useEffect(() => {
     if (addresses.length > 0 && !hasInitializedRef.current) {
       hasInitializedRef.current = true;
+      const requestedAddr = requestedAddressId
+        ? addresses.find((a) => a.id === requestedAddressId)
+        : undefined;
       const defaultAddr = addresses.find((a) => a.isDefault);
-      setSelectedAddressId(defaultAddr ? defaultAddr.id : addresses[0].id);
+      setSelectedAddressId(
+        requestedAddr
+          ? requestedAddr.id
+          : defaultAddr
+            ? defaultAddr.id
+            : addresses[0].id,
+      );
     }
-  }, [addresses]);
+  }, [addresses, requestedAddressId]);
 
   const handleUpdateNewAddress = useCallback(
     (patch: Partial<NewAddressFormData>) => {

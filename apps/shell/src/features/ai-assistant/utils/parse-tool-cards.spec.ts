@@ -32,7 +32,7 @@ describe("parseToolUiCard", () => {
     expect(result?.productCards?.[1]?.thumbnailUrl).toBeNull();
   });
 
-  it("extracts checkout draft card from prepare_checkout_draft", () => {
+  it("extracts checkout draft card from prepare_checkout_draft using estimatedShippingFee and addressId", () => {
     const result = parseToolUiCard(
       AI_TOOL_NAMES.PREPARE_CHECKOUT_DRAFT,
       JSON.stringify({
@@ -50,8 +50,9 @@ describe("parseToolUiCard", () => {
         subtotal: 500000,
         voucherCode: "SALE50",
         discountAmount: 50000,
-        shippingFee: 32000,
+        estimatedShippingFee: 32000,
         estimatedTotal: 482000,
+        addressId: "addr-1",
         warnings: ["Cảnh báo tồn kho"],
       }),
     );
@@ -62,8 +63,24 @@ describe("parseToolUiCard", () => {
       discountAmount: 50000,
       shippingFee: 32000,
       estimatedTotal: 482000,
+      addressId: "addr-1",
       warnings: ["Cảnh báo tồn kho"],
     });
+  });
+
+  it("omits zero estimatedShippingFee when no addressId was selected", () => {
+    const result = parseToolUiCard(AI_TOOL_NAMES.PREPARE_CHECKOUT_DRAFT, {
+      type: AI_CHECKOUT_DRAFT_TYPE,
+      items: [],
+      subtotal: 200000,
+      discountAmount: 0,
+      estimatedShippingFee: 0,
+      estimatedTotal: 200000,
+      warnings: [],
+    });
+
+    expect(result?.checkoutDraft?.shippingFee).toBeUndefined();
+    expect(result?.checkoutDraft?.addressId).toBeUndefined();
   });
 
   it("ignores error payloads and unsupported tools cleanly", () => {

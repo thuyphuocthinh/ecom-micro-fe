@@ -1,6 +1,10 @@
 import { useEffect, useRef } from "react";
 import { Button, Icon, Spinner, Tooltip } from "@ecom/ui";
-import type { AiChatMessage } from "../types/ai-chat.types.ts";
+import { AI_TOOL_LABELS } from "../constants/ai-assistant.constants.ts";
+import type {
+  AiChatMessage,
+  AiPendingApproval,
+} from "../types/ai-chat.types.ts";
 import { AiChatComposer } from "./AiChatComposer.tsx";
 import { AiMessageBubble } from "./AiMessageBubble.tsx";
 
@@ -9,8 +13,16 @@ export interface AiChatPanelProps {
   messages: AiChatMessage[];
   isStreaming: boolean;
   isReconnecting: boolean;
+  activeToolName?: string | null;
   reconnectNotice: string | null;
-  onSend: (prompt: string) => void;
+  onSend: (prompt: string, images?: string[]) => void;
+  onRetry?: () => void;
+  onApprovalDecision?: (
+    assistantLocalId: string,
+    approval: AiPendingApproval,
+    action: "approve" | "reject",
+  ) => void;
+  onUploadImage?: (file: File) => Promise<string>;
   onStop?: () => void;
   onReset: () => void;
   onClose: () => void;
@@ -22,14 +34,23 @@ export function AiChatPanel({
   messages,
   isStreaming,
   isReconnecting,
+  activeToolName = null,
   reconnectNotice,
   onSend,
+  onRetry,
+  onApprovalDecision,
+  onUploadImage,
   onStop,
   onReset,
   onClose,
   onNavigate,
 }: AiChatPanelProps) {
   const feedRef = useRef<HTMLDivElement | null>(null);
+  const streamingStatusLabel = isReconnecting
+    ? "Đang khôi phục kết nối..."
+    : activeToolName
+      ? (AI_TOOL_LABELS[activeToolName] ?? "Đang xử lý công cụ...")
+      : "Đang kiểm tra thông tin...";
 
   useEffect(() => {
     const container = feedRef.current;
@@ -41,7 +62,7 @@ export function AiChatPanel({
   return (
     <section
       aria-label="Hộp thoại Trợ lý mua sắm Ecom"
-      className="pointer-events-auto w-[min(395px,calc(100vw-2rem))] h-[545px] max-h-[calc(100dvh-6.5rem)] bg-card border border-line rounded-card shadow-2xl flex flex-col overflow-hidden"
+      className="pointer-events-auto w-[min(460px,calc(100vw-2rem))] h-[min(620px,calc(100dvh-6rem))] bg-card border border-line rounded-card shadow-2xl flex flex-col overflow-hidden"
     >
       <header className="px-4 py-3 border-b border-line bg-card flex items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
@@ -109,7 +130,8 @@ export function AiChatPanel({
             isLast={index === messages.length - 1}
             isStreaming={isStreaming}
             onSelectStarter={onSend}
-            onRetryReset={onReset}
+            onRetry={onRetry ?? onReset}
+            onApprovalDecision={onApprovalDecision}
             onNavigate={onNavigate}
           />
         ))}
@@ -118,11 +140,7 @@ export function AiChatPanel({
           <div className="flex justify-start">
             <div className="rounded-card px-3.5 py-2.5 bg-card border border-line text-xs text-muted inline-flex items-center gap-2">
               <Spinner className="size-3.5 text-brand" />
-              <span>
-                {isReconnecting
-                  ? "Đang khôi phục kết nối..."
-                  : "Đang kiểm tra thông tin..."}
-              </span>
+              <span>{streamingStatusLabel}</span>
             </div>
           </div>
         )}
@@ -131,6 +149,8 @@ export function AiChatPanel({
       <AiChatComposer
         disabled={isStreaming}
         isStreaming={isStreaming}
+        canAttachImages={isSignedIn}
+        onUploadImage={onUploadImage}
         onSubmit={onSend}
         onStop={onStop}
       />
