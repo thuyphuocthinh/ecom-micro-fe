@@ -1,0 +1,260 @@
+export type SupportTicketCategoryDto =
+  "ORDER_ISSUE" | "RETURN_REFUND" | "PAYMENT" | "PRODUCT_INQUIRY" | "OTHER";
+
+export type SupportTicketPriorityDto = "NORMAL" | "HIGH" | "URGENT";
+
+export type SupportTicketStatusDto =
+  "OPEN" | "IN_PROGRESS" | "WAITING_CUSTOMER" | "RESOLVED" | "CLOSED";
+
+export type SupportSenderTypeDto = "CUSTOMER" | "STAFF" | "SYSTEM";
+
+export interface SupportParticipantDto {
+  id: string;
+  displayName: string | null;
+  email: string | null;
+}
+
+export interface SupportTicketMessageDto {
+  id: string;
+  senderType: SupportSenderTypeDto;
+  senderId: string | null;
+  senderName: string;
+  body: string;
+  createdAt: string;
+}
+
+export interface SupportTicketSummaryDto {
+  id: string;
+  ticketCode: string;
+  orderId: string | null;
+  aiSessionId: string | null;
+  subject: string;
+  category: SupportTicketCategoryDto;
+  priority: SupportTicketPriorityDto;
+  status: SupportTicketStatusDto;
+  version: number;
+  aiHandoverSummary: string | null;
+  customer: SupportParticipantDto;
+  assignedTo: SupportParticipantDto | null;
+  messageCount: number;
+  lastRepliedAt: string | null;
+  resolvedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SupportTicketDetailDto extends SupportTicketSummaryDto {
+  messages: SupportTicketMessageDto[];
+}
+
+export interface CreateSupportTicketBodyDto {
+  subject: string;
+  description: string;
+  category?: SupportTicketCategoryDto;
+  orderId?: string;
+  aiSessionId?: string;
+  transcript?: Array<{ role: "user" | "assistant"; content: string }>;
+}
+
+export interface AiStopBodyDto {
+  sessionId: string;
+  messageId: string;
+}
+
+export interface AiStopResponseDto {
+  stopped: boolean;
+  sessionId?: string;
+  messageId?: string;
+}
+
+export interface AiUploadedImageDto {
+  url: string;
+  mimeType: string;
+  sizeBytes: number;
+}
+
+export type AiChatSessionScopeDto = "CUSTOMER" | "ADMIN";
+
+export interface AiChatSessionSummaryDto {
+  id: string;
+  scope: AiChatSessionScopeDto;
+  domain: string | null;
+  title: string;
+  lastMessagePreview: string | null;
+  messageCount: number;
+  lastActiveAt: string;
+  createdAt: string;
+}
+
+/**
+ * Strongly-typed Storefront API paths extending OpenAPI generated schema
+ * (mirrors Admin's `AdminPaths` pattern so services never need `as unknown` casts).
+ */
+export interface StorefrontPaths {
+  // ── Customer Support & Escalation Tickets ──────────────────────────────
+  "/api/v1/support/tickets": {
+    get: {
+      parameters: {
+        query?: {
+          status?: SupportTicketStatusDto;
+          page?: number;
+          limit?: number;
+        };
+      };
+      responses: {
+        200: {
+          content: {
+            "application/json": SupportTicketSummaryDto[];
+          };
+        };
+      };
+    };
+    post: {
+      requestBody: {
+        content: {
+          "application/json": CreateSupportTicketBodyDto;
+        };
+      };
+      responses: {
+        201: {
+          content: {
+            "application/json": SupportTicketDetailDto;
+          };
+        };
+      };
+    };
+  };
+
+  "/api/v1/support/tickets/{id}": {
+    parameters: { path: { id: string } };
+    get: {
+      parameters: { path: { id: string } };
+      responses: {
+        200: {
+          content: {
+            "application/json": SupportTicketDetailDto;
+          };
+        };
+      };
+    };
+  };
+
+  "/api/v1/support/tickets/{id}/messages": {
+    parameters: { path: { id: string } };
+    post: {
+      parameters: { path: { id: string } };
+      requestBody: {
+        content: {
+          "application/json": { body: string };
+        };
+      };
+      responses: {
+        201: {
+          content: {
+            "application/json": SupportTicketDetailDto;
+          };
+        };
+      };
+    };
+  };
+
+  // ── AI Assistant ───────────────────────────────────────────────────────
+  "/api/v1/ai/stop": {
+    post: {
+      requestBody: {
+        content: {
+          "application/json": AiStopBodyDto;
+        };
+      };
+      responses: {
+        200: {
+          content: {
+            "application/json": AiStopResponseDto;
+          };
+        };
+      };
+    };
+  };
+
+  "/api/v1/ai/guest/stop": {
+    post: {
+      requestBody: {
+        content: {
+          "application/json": AiStopBodyDto;
+        };
+      };
+      responses: {
+        200: {
+          content: {
+            "application/json": AiStopResponseDto;
+          };
+        };
+      };
+    };
+  };
+
+  "/api/v1/ai/history": {
+    get: {
+      parameters: {
+        query: {
+          sessionId: string;
+          limit?: number;
+        };
+      };
+      responses: {
+        200: {
+          content: {
+            "application/json": unknown;
+          };
+        };
+      };
+    };
+  };
+
+  "/api/v1/ai/sessions": {
+    get: {
+      parameters: {
+        query?: {
+          page?: number;
+          limit?: number;
+        };
+      };
+      responses: {
+        200: {
+          content: {
+            "application/json": AiChatSessionSummaryDto[];
+          };
+        };
+      };
+    };
+  };
+
+  "/api/v1/ai/sessions/{sessionId}": {
+    parameters: { path: { sessionId: string } };
+    delete: {
+      parameters: { path: { sessionId: string } };
+      responses: {
+        204: {
+          content?: never;
+        };
+      };
+    };
+  };
+
+  "/api/v1/ai/images": {
+    post: {
+      requestBody: {
+        content: {
+          "multipart/form-data": FormData;
+        };
+      };
+      responses: {
+        201: {
+          content: {
+            "application/json": AiUploadedImageDto;
+          };
+        };
+      };
+    };
+  };
+}

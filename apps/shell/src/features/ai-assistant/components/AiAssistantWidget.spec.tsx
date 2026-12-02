@@ -3,13 +3,13 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthContext } from "@/features/auth/auth-context.ts";
-import { aiAssistantService } from "@/services/ai-assistant.service.ts";
 import {
   AI_CHECKOUT_DRAFT_TYPE,
   AI_STARTER_OPTIONS,
   AI_STREAM_EVENTS,
   AI_TOOL_NAMES,
 } from "../constants/ai-assistant.constants.ts";
+import { aiAssistantService } from "../services/ai-assistant.service.ts";
 import { AiAssistantWidget } from "./AiAssistantWidget.tsx";
 
 function renderWidget(isSignedIn = false) {

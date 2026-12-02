@@ -9,9 +9,9 @@ export function useProductDetailQuery(
 ) {
   return useQuery<Product, Error>({
     queryKey: queryKeys.products.detail(id),
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (!id) throw new Error("Missing product ID");
-      return productService.getProductById(id);
+      return productService.getProductById(id, { signal });
     },
     enabled: Boolean(id),
     staleTime: 60_000,

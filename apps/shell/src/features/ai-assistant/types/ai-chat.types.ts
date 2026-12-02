@@ -47,6 +47,14 @@ export interface AiUploadedImage {
   sizeBytes: number;
 }
 
+export interface AiSupportTicketCardData {
+  ticketId: string;
+  ticketCode: string;
+  subject: string;
+  category: string;
+  status: string;
+}
+
 export interface AiChatMessage {
   id: string;
   role: "user" | "assistant";
@@ -55,6 +63,7 @@ export interface AiChatMessage {
   showStarters?: boolean;
   productCards?: AiProductCardData[];
   checkoutDraft?: AiCheckoutDraftData;
+  supportTicket?: AiSupportTicketCardData;
   approval?: AiPendingApproval;
   errorMessage?: string;
 }

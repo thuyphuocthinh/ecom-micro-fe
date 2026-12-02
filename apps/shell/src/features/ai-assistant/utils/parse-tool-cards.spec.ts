@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   AI_CHECKOUT_DRAFT_TYPE,
+  AI_SUPPORT_TICKET_CREATED_TYPE,
   AI_TOOL_NAMES,
 } from "../constants/ai-assistant.constants.ts";
 import { parseToolUiCard } from "./parse-tool-cards.ts";
@@ -81,6 +82,25 @@ describe("parseToolUiCard", () => {
 
     expect(result?.checkoutDraft?.shippingFee).toBeUndefined();
     expect(result?.checkoutDraft?.addressId).toBeUndefined();
+  });
+
+  it("extracts support ticket card from create_support_ticket", () => {
+    const result = parseToolUiCard(AI_TOOL_NAMES.CREATE_SUPPORT_TICKET, {
+      type: AI_SUPPORT_TICKET_CREATED_TYPE,
+      ticketId: "tkt_123",
+      ticketCode: "TK-4K9A2B",
+      subject: "Đơn hàng giao thiếu sản phẩm",
+      category: "ORDER_ISSUE",
+      status: "OPEN",
+    });
+
+    expect(result?.supportTicket).toEqual({
+      ticketId: "tkt_123",
+      ticketCode: "TK-4K9A2B",
+      subject: "Đơn hàng giao thiếu sản phẩm",
+      category: "ORDER_ISSUE",
+      status: "OPEN",
+    });
   });
 
   it("ignores error payloads and unsupported tools cleanly", () => {

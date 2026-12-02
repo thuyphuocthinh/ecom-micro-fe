@@ -1,10 +1,7 @@
 import { memo } from "react";
 import { Image } from "@ecom/ui";
 import { Icon } from "@/components/common/Icon.tsx";
-import type {
-  CategorySuggestItem,
-  ProductSuggestPreview,
-} from "@/features/search/types.ts";
+import type { CategorySuggestItem, ProductSuggestPreview } from "@/types";
 
 export interface SearchAutocompleteDropdownProps {
   categories: CategorySuggestItem[];

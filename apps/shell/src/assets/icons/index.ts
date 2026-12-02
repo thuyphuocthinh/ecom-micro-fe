@@ -19,6 +19,7 @@ import { PackageIcon } from "./package.tsx";
 import { MapPinIcon } from "./map-pin.tsx";
 import { CreditCardIcon } from "./credit-card.tsx";
 import { XCircleIcon } from "./x-circle.tsx";
+import { HeadphonesIcon } from "./headphones.tsx";
 
 export const icons = {
   google: GoogleIcon,
@@ -42,6 +43,7 @@ export const icons = {
   "map-pin": MapPinIcon,
   "credit-card": CreditCardIcon,
   "x-circle": XCircleIcon,
+  headphones: HeadphonesIcon,
 } as const;
 
 export type IconName = keyof typeof icons;
@@ -68,4 +70,5 @@ export {
   MapPinIcon,
   CreditCardIcon,
   XCircleIcon,
+  HeadphonesIcon,
 };

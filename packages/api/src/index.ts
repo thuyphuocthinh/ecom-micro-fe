@@ -27,8 +27,26 @@ export type {
   ApiPath,
   ResponseData,
   UnwrapApiData,
+  paths,
 } from "./types";
-export type { paths, components } from "./generated/schema";
+export type { components } from "./generated/schema";
+export type {
+  SupportTicketCategoryDto,
+  SupportTicketPriorityDto,
+  SupportTicketStatusDto,
+  SupportSenderTypeDto,
+  SupportParticipantDto,
+  SupportTicketMessageDto,
+  SupportTicketSummaryDto,
+  SupportTicketDetailDto,
+  CreateSupportTicketBodyDto,
+  AiStopBodyDto,
+  AiStopResponseDto,
+  AiUploadedImageDto,
+  AiChatSessionScopeDto,
+  AiChatSessionSummaryDto,
+  StorefrontPaths,
+} from "./storefront-paths";
 export { readEventStream, type ServerSentEvent } from "./event-stream";
 export { queryKeys } from "./query-keys";
 export {

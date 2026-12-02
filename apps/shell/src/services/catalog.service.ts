@@ -1,28 +1,7 @@
 import { api } from "@ecom/api";
-import type { ProductSuggestResponse } from "@/features/search/types.ts";
+import type { ApiCategory, ApiProduct, ProductSuggestResponse } from "@/types";
 
-export interface ApiProduct {
-  id: string;
-  categoryId?: string;
-  name: string;
-  description?: string | null;
-  thumbnail?: string | null;
-  minPrice: number | null;
-  onSale: boolean;
-  discountPercent?: number;
-  skus?: Array<{
-    id: string;
-    price: number;
-    /** The price before the discount, shown crossed out. */
-    compareAtPrice?: number | null;
-  }>;
-}
-
-export interface ApiCategory {
-  id: string;
-  name: string;
-  description?: string | null;
-}
+export type { ApiCategory, ApiProduct, ProductSuggestResponse } from "@/types";
 
 export const catalogService = {
   async getBestsellers(limit = 8): Promise<ApiProduct[]> {
@@ -38,7 +17,7 @@ export const catalogService = {
   },
 
   async getSuggest(q: string, limit = 4): Promise<ProductSuggestResponse> {
-    const res = await api.get("/catalog/products/suggest" as any, {
+    const res = await api.get("/catalog/products/suggest", {
       query: { q, limit },
       silent: true,
     });

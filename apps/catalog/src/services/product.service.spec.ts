@@ -7,24 +7,24 @@ import { productService } from "./product.service.ts";
  * `api.get` itself would agree with whatever shape the service assumes, and miss a service that reads
  * the wrong place (it once read `res.data.data` and showed an empty list for a full answer).
  */
-const answer = (body: unknown) =>
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(
-      async () =>
-        new Response(
-          JSON.stringify({
-            statusCode: 200,
-            message: "Success",
-            ...(body as object),
-          }),
-          {
-            status: 200,
-            headers: { "Content-Type": "application/json" },
-          },
-        ),
-    ),
+const answer = (body: unknown) => {
+  const fetchMock = vi.fn(
+    async () =>
+      new Response(
+        JSON.stringify({
+          statusCode: 200,
+          message: "Success",
+          ...(body as object),
+        }),
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        },
+      ),
   );
+  vi.stubGlobal("fetch", fetchMock);
+  return fetchMock;
+};
 
 const product = (id: string) => ({
   id,
@@ -73,9 +73,84 @@ describe("productService.getProducts", () => {
     expect(result.meta).toMatchObject({ page: 2, total: 500, hasMore: true });
   });
 
-  it("gives an empty list and empty paging when the answer has none", async () => {
+  it("returns an empty list and undefined paging when the answer has none", async () => {
     answer({ data: [] });
 
-    expect(await productService.getProducts()).toEqual({ data: [], meta: {} });
+    const result = await productService.getProducts();
+    expect(result.data).toEqual([]);
+    expect(result.meta).toBeUndefined();
+    expect(result.replayed).toBe(false);
+  });
+
+  it("sanitizes invalid prices/pagination and forwards AbortSignal", async () => {
+    const fetchMock = answer({ data: [] });
+    const controller = new AbortController();
+
+    await productService.getProducts(
+      {
+        search: "  áo thun  ",
+        minPrice: -100,
+        maxPrice: Number.POSITIVE_INFINITY,
+        inStock: true,
+        onSale: "true",
+        page: 1.5,
+        limit: 0,
+      },
+      { signal: controller.signal },
+    );
+
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [
+      string,
+      RequestInit,
+    ];
+    const parsed = new URL(url, "http://localhost");
+    expect(parsed.searchParams.get("search")).toBe("áo thun");
+    expect(parsed.searchParams.has("minPrice")).toBe(false);
+    expect(parsed.searchParams.has("maxPrice")).toBe(false);
+    expect(parsed.searchParams.get("inStock")).toBe("true");
+    expect(parsed.searchParams.get("onSale")).toBe("true");
+    expect(parsed.searchParams.has("page")).toBe(false);
+    expect(parsed.searchParams.has("limit")).toBe(false);
+    expect(init.signal).toBe(controller.signal);
+  });
+});
+
+describe("productService.getProductFacets & getProductById", () => {
+  it("shares common filters and includes parentId on facets request", async () => {
+    const fetchMock = answer({
+      data: [{ id: "cat-2", name: "Áo", count: 5 }],
+    });
+
+    const facets = await productService.getProductFacets(
+      { search: "  giày ", minPrice: 0, maxPrice: 500_000, inStock: true },
+      "cat-root",
+    );
+
+    expect(facets).toHaveLength(1);
+    const [url] = fetchMock.mock.calls[0] as unknown as [string];
+    const parsed = new URL(url, "http://localhost");
+    expect(parsed.pathname).toBe("/api/v1/catalog/products/facets");
+    expect(parsed.searchParams.get("parentId")).toBe("cat-root");
+    expect(parsed.searchParams.get("search")).toBe("giày");
+    expect(parsed.searchParams.get("minPrice")).toBe("0");
+    expect(parsed.searchParams.get("maxPrice")).toBe("500000");
+    expect(parsed.searchParams.get("inStock")).toBe("true");
+  });
+
+  it("loads product detail by identifier and forwards AbortSignal", async () => {
+    const fetchMock = answer({ data: product("slug-ao-1") });
+    const controller = new AbortController();
+
+    const item = await productService.getProductById("slug-ao-1", {
+      signal: controller.signal,
+    });
+
+    expect(item.id).toBe("slug-ao-1");
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [
+      string,
+      RequestInit,
+    ];
+    expect(url).toBe("/api/v1/catalog/products/slug-ao-1");
+    expect(init.signal).toBe(controller.signal);
   });
 });

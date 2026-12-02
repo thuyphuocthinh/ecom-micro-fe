@@ -11,8 +11,11 @@ export function useProductFacetsQuery(
   parentId?: string,
 ) {
   return useQuery<CategoryFacet[], Error>({
-    queryKey: queryKeys.products.facets(filters),
-    queryFn: () => productService.getProductFacets(filters, parentId),
+    queryKey: queryKeys.products.facets(
+      parentId ? { ...filters, parentId } : filters,
+    ),
+    queryFn: ({ signal }) =>
+      productService.getProductFacets(filters, parentId, { signal }),
     staleTime: FACETS_STALE_MS,
     // The list of categories stays on screen while the counts for new filters load (no flicker)
     placeholderData: keepPreviousData,

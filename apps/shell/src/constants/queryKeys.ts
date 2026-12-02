@@ -12,6 +12,7 @@ export const queryKeys = {
   },
   cart: sharedKeys.cart,
   ai: sharedKeys.ai,
+  support: sharedKeys.support,
   locations: sharedKeys.locations,
   orders: sharedKeys.orders,
   catalog: {

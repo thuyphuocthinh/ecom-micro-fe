@@ -127,6 +127,16 @@ export const MESSAGES: Record<string, string> = {
   "AI-007": "Yêu cầu trợ lý chưa được hỗ trợ.",
   "AI-008":
     "Cuộc trò chuyện này không thuộc tài khoản của bạn. Hãy mở phiên mới.",
+  "AI-012": "Không tìm thấy cuộc trò chuyện này.",
+
+  // Customer Support Tickets
+  "SUP-000": "Thông tin phiếu hỗ trợ chưa hợp lệ. Hãy kiểm tra lại.",
+  "SUP-001": "Không tìm thấy phiếu hỗ trợ này.",
+  "SUP-002": "Bạn không có quyền truy cập phiếu hỗ trợ này.",
+  "SUP-003": "Phiếu hỗ trợ này đã đóng, không thể gửi thêm tin nhắn.",
+  "SUP-004": "Không thể chuyển sang trạng thái này.",
+  "SUP-005": "Phiếu hỗ trợ đã được nhân viên khác tiếp nhận.",
+  "SUP-006": "Phiếu hỗ trợ vừa được cập nhật. Hãy tải lại trang rồi thử lại.",
 };
 
 /** Why a voucher cannot be used now (VOU-002), as `errors.reason` says. */

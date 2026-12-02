@@ -175,8 +175,11 @@ export function createApiClient(config: ApiClientConfig = {}) {
   }
 
   async function readJson(response: Response): Promise<unknown> {
+    if (response.status === 204) return null;
     try {
-      return await response.json();
+      const text = await response.text();
+      if (!text || !text.trim()) return null;
+      return JSON.parse(text);
     } catch {
       throw new ApiError({
         status: response.status,
@@ -291,6 +294,13 @@ export function createApiClient(config: ApiClientConfig = {}) {
         endedSession.add(error);
       }
       throw error;
+    }
+
+    if (response.status === 204 || body === null) {
+      return {
+        data: null as T,
+        replayed: false,
+      };
     }
 
     const success = body as ApiSuccess<T>;

@@ -1,83 +1,96 @@
-import { api } from "@ecom/api";
-import type {
-  Product,
-  ProductFilterParams,
-  ProductsPageMeta,
-  CategoryFacet,
-} from "@/types";
+import { api, type ApiResult, type RequestOptions } from "@ecom/api";
+import type { CategoryFacet, Product, ProductFilterParams } from "@/types";
 
-export interface GetProductsResponse {
-  data: Product[];
-  meta: ProductsPageMeta;
+export interface ProductRequestOptions {
+  signal?: AbortSignal;
+}
+
+type ProductsQuery = NonNullable<
+  RequestOptions<"/catalog/products", "get">["query"]
+>;
+type ProductFacetsQuery = NonNullable<
+  RequestOptions<"/catalog/products/facets", "get">["query"]
+>;
+
+type CommonFilterQuery = Pick<
+  ProductsQuery,
+  "search" | "minPrice" | "maxPrice" | "inStock" | "onSale"
+>;
+
+function isValidPrice(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0;
+}
+
+function isPositiveInt(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value > 0;
+}
+
+function isFlagEnabled(value: boolean | "true" | undefined): boolean {
+  return value === true || value === "true";
+}
+
+function buildCommonFilterQuery(
+  params: ProductFilterParams,
+): CommonFilterQuery {
+  const query: CommonFilterQuery = {};
+  const trimmedSearch = params.search?.trim();
+  if (trimmedSearch) query.search = trimmedSearch;
+  if (isValidPrice(params.minPrice)) query.minPrice = params.minPrice;
+  if (isValidPrice(params.maxPrice)) query.maxPrice = params.maxPrice;
+  if (isFlagEnabled(params.inStock)) query.inStock = "true";
+  if (isFlagEnabled(params.onSale)) query.onSale = "true";
+  return query;
+}
+
+function buildProductsQuery(params: ProductFilterParams): ProductsQuery {
+  const query: ProductsQuery = buildCommonFilterQuery(params);
+  if (params.categoryId) query.categoryId = params.categoryId;
+  if (params.sort) query.sort = params.sort;
+  if (params.cursor) query.cursor = params.cursor;
+  if (isPositiveInt(params.page)) query.page = params.page;
+  if (isPositiveInt(params.limit)) query.limit = params.limit;
+  return query;
+}
+
+function buildFacetsQuery(
+  params: ProductFilterParams,
+  parentId?: string,
+): ProductFacetsQuery {
+  const query: ProductFacetsQuery = buildCommonFilterQuery(params);
+  if (parentId) query.parentId = parentId;
+  return query;
 }
 
 export const productService = {
-  async getProducts(
+  getProducts(
     params: ProductFilterParams = {},
-  ): Promise<GetProductsResponse> {
-    const query: Record<string, string | number> = {};
-    if (params.search?.trim()) query.search = params.search.trim();
-    if (params.categoryId) query.categoryId = params.categoryId;
-    if (typeof params.minPrice === "number" && !isNaN(params.minPrice)) {
-      query.minPrice = params.minPrice;
-    }
-    if (typeof params.maxPrice === "number" && !isNaN(params.maxPrice)) {
-      query.maxPrice = params.maxPrice;
-    }
-    if (params.inStock === true || params.inStock === "true") {
-      query.inStock = "true";
-    }
-    if (params.onSale === true || params.onSale === "true") {
-      query.onSale = "true";
-    }
-    if (params.sort) query.sort = params.sort;
-    if (params.cursor) query.cursor = params.cursor;
-    if (typeof params.page === "number" && params.page > 0) {
-      query.page = params.page;
-    }
-    if (typeof params.limit === "number" && params.limit > 0) {
-      query.limit = params.limit;
-    }
-
-    const res = await api.get("/catalog/products", {
-      query,
-    });
-    // res.data is naturally ProductResponseDto[] from OpenAPI schema: cleanly casts to UI Product[] without as unknown
-    return {
-      data: (res.data ?? []) as Product[],
-      meta: (res.meta ?? {}) as ProductsPageMeta,
-    };
+    options?: ProductRequestOptions,
+  ): Promise<ApiResult<Product[]>> {
+    return api.get("/catalog/products", {
+      query: buildProductsQuery(params),
+      signal: options?.signal,
+    }) as Promise<ApiResult<Product[]>>;
   },
 
   async getProductFacets(
     params: ProductFilterParams = {},
     parentId?: string,
+    options?: ProductRequestOptions,
   ): Promise<CategoryFacet[]> {
-    const query: Record<string, string | number> = {};
-    if (parentId) query.parentId = parentId;
-    if (params.search?.trim()) query.search = params.search.trim();
-    if (typeof params.minPrice === "number" && !isNaN(params.minPrice)) {
-      query.minPrice = params.minPrice;
-    }
-    if (typeof params.maxPrice === "number" && !isNaN(params.maxPrice)) {
-      query.maxPrice = params.maxPrice;
-    }
-    if (params.inStock === true || params.inStock === "true") {
-      query.inStock = "true";
-    }
-    if (params.onSale === true || params.onSale === "true") {
-      query.onSale = "true";
-    }
-
     const res = await api.get("/catalog/products/facets", {
-      query,
+      query: buildFacetsQuery(params, parentId),
+      signal: options?.signal,
     });
     return (res.data ?? []) as CategoryFacet[];
   },
 
-  async getProductById(id: string): Promise<Product> {
+  async getProductById(
+    id: string,
+    options?: ProductRequestOptions,
+  ): Promise<Product> {
     const res = await api.get("/catalog/products/{identifier}", {
       params: { identifier: id },
+      signal: options?.signal,
     });
     return res.data as Product;
   },

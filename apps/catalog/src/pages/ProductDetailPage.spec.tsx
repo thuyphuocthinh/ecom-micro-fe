@@ -108,7 +108,7 @@ describe("ProductDetailPage (AC-1, AC-3, AC-6, AC-11)", () => {
     } as any);
     vi.mocked(productService.getProducts).mockResolvedValue({
       data: [],
-      meta: {},
+      replayed: false,
     });
   });
 
@@ -214,7 +214,7 @@ describe("ProductDetailPage buying while signed in", () => {
     } as any);
     vi.mocked(productService.getProducts).mockResolvedValue({
       data: [],
-      meta: {},
+      replayed: false,
     });
     vi.mocked(productService.getProductById).mockResolvedValue(mockProduct);
     session.set({ accessToken: "access-123", refreshToken: "refresh-123" });

@@ -1,11 +1,12 @@
 import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
+import type { PageMeta } from "@ecom/api";
 import { productService } from "@/services/product.service.ts";
 import { queryKeys } from "@/constants/queryKeys.ts";
-import type { Product, ProductFilterParams, ProductsPageMeta } from "@/types";
+import type { Product, ProductFilterParams } from "@/types";
 
 export interface ProductsPageData {
   products: Product[];
-  meta: ProductsPageMeta;
+  meta?: PageMeta;
 }
 
 export function useProductsQuery(
@@ -20,19 +21,22 @@ export function useProductsQuery(
     // until the new ones arrive, instead of dropping the list for a skeleton (AC-10)
     placeholderData: keepPreviousData,
     initialPageParam: isNumberedPaging ? 1 : undefined,
-    queryFn: async ({ pageParam }) => {
-      const res = await productService.getProducts({
-        ...filters,
-        limit,
-        page: isNumberedPaging ? (pageParam as number) : undefined,
-        cursor: !isNumberedPaging
-          ? (pageParam as string | undefined)
-          : undefined,
-      });
+    queryFn: async ({ pageParam, signal }) => {
+      const res = await productService.getProducts(
+        {
+          ...filters,
+          limit,
+          page: isNumberedPaging ? (pageParam as number) : undefined,
+          cursor: !isNumberedPaging
+            ? (pageParam as string | undefined)
+            : undefined,
+        },
+        { signal },
+      );
 
       return {
         products: res.data ?? [],
-        meta: res.meta ?? {},
+        meta: res.meta,
       };
     },
     getNextPageParam: (lastPage) => {

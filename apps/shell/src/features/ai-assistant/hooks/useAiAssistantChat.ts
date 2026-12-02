@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useReducer, useRef } from "react";
+import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { useAuth } from "@/features/auth";
-import { aiAssistantService } from "@/services/ai-assistant.service.ts";
 import {
   AI_HISTORY_LIMIT,
   AI_SESSION_STORAGE_PREFIX,
   AI_UI_COPY,
 } from "../constants/ai-assistant.constants.ts";
+import { aiAssistantService } from "../services/ai-assistant.service.ts";
 import {
   aiChatReducer,
   createInitialChatState,
@@ -17,6 +17,7 @@ import {
 import type {
   AiChatMessage,
   AiPendingApproval,
+  AiSupportTicketCardData,
 } from "../types/ai-chat.types.ts";
 
 const inFlightHistoryRequests = new Map<string, Promise<AiChatMessage[]>>();
@@ -71,7 +72,9 @@ export function useAiAssistantChat() {
     createInitialChatState(isSignedIn, user?.displayName),
   );
 
+  const [isLoadingHistory, setIsLoadingHistory] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
+  const historyLoadSeqRef = useRef(0);
   const hasResolvedAuthRef = useRef(status !== "checking");
   const prevSignedInRef = useRef(isSignedIn);
   const prevUserIdRef = useRef<string | null>(userId);
@@ -90,10 +93,16 @@ export function useAiAssistantChat() {
     [isSignedIn],
   );
 
-  const resetChat = useCallback(() => {
+  const cancelActiveStream = useCallback(() => {
     notifyStopBackend(state.sessionId, state.activeMessageId);
     abortRef.current?.abort();
     abortRef.current = null;
+  }, [notifyStopBackend, state.activeMessageId, state.sessionId]);
+
+  const resetChat = useCallback(() => {
+    historyLoadSeqRef.current += 1;
+    setIsLoadingHistory(false);
+    cancelActiveStream();
     if (userId) {
       writeStoredSessionId(userId, null);
     }
@@ -101,14 +110,39 @@ export function useAiAssistantChat() {
       ? AI_UI_COPY.CUSTOMER_GREETING(user?.displayName)
       : AI_UI_COPY.GUEST_GREETING;
     dispatch({ type: "RESET", greeting });
-  }, [
-    isSignedIn,
-    notifyStopBackend,
-    state.activeMessageId,
-    state.sessionId,
-    user?.displayName,
-    userId,
-  ]);
+  }, [cancelActiveStream, isSignedIn, user?.displayName, userId]);
+
+  const selectSession = useCallback(
+    async (targetSessionId: string): Promise<boolean> => {
+      if (!userId || !targetSessionId) return false;
+      if (targetSessionId === state.sessionId && state.phase === "idle") {
+        return true;
+      }
+
+      cancelActiveStream();
+
+      const seq = ++historyLoadSeqRef.current;
+      setIsLoadingHistory(true);
+      try {
+        const historyMessages = await fetchHistoryDeduped(targetSessionId);
+        if (historyLoadSeqRef.current !== seq) return false;
+        writeStoredSessionId(userId, targetSessionId);
+        dispatch({
+          type: "HYDRATE_HISTORY",
+          sessionId: targetSessionId,
+          messages: historyMessages,
+        });
+        return true;
+      } catch {
+        return false;
+      } finally {
+        if (historyLoadSeqRef.current === seq) {
+          setIsLoadingHistory(false);
+        }
+      }
+    },
+    [cancelActiveStream, state.phase, state.sessionId, userId],
+  );
 
   useEffect(() => {
     if (status === "checking") return;
@@ -277,18 +311,26 @@ export function useAiAssistantChat() {
     notifyStopBackend(sessionId, activeMessageId);
   }, [notifyStopBackend, state]);
 
+  const appendSupportTicket = useCallback((ticket: AiSupportTicketCardData) => {
+    dispatch({ type: "APPEND_SUPPORT_TICKET", ticket });
+  }, []);
+
   return {
     isSignedIn,
+    sessionId: state.sessionId,
     messages: state.messages,
     isStreaming: state.phase !== "idle",
     isReconnecting: state.phase === "reconnecting",
+    isLoadingHistory,
     activeToolName: state.activeToolName,
     reconnectNotice: state.reconnectNotice,
     sendMessage,
     retryLastFailed,
     decideApproval,
     uploadImage,
+    appendSupportTicket,
     stopGenerating,
+    selectSession,
     resetChat,
   };
 }

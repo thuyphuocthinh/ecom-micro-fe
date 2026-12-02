@@ -9,6 +9,7 @@ import { AiCheckoutDraftCard } from "./AiCheckoutDraftCard.tsx";
 import { AiMarkdownContent } from "./AiMarkdownContent.tsx";
 import { AiProductCard } from "./AiProductCard.tsx";
 import { AiStarterOptions } from "./AiStarterOptions.tsx";
+import { AiSupportTicketCard } from "./AiSupportTicketCard.tsx";
 
 export interface AiMessageBubbleProps {
   message: AiChatMessage;
@@ -94,6 +95,7 @@ export function AiMessageBubble({
     Boolean(message.content) ||
     Boolean(message.productCards?.length) ||
     Boolean(message.checkoutDraft) ||
+    Boolean(message.supportTicket) ||
     Boolean(message.approval);
 
   if (!hasVisibleBody) return null;
@@ -118,6 +120,12 @@ export function AiMessageBubble({
           {message.checkoutDraft && (
             <AiCheckoutDraftCard
               draft={message.checkoutDraft}
+              onNavigate={onNavigate}
+            />
+          )}
+          {message.supportTicket && (
+            <AiSupportTicketCard
+              ticket={message.supportTicket}
               onNavigate={onNavigate}
             />
           )}

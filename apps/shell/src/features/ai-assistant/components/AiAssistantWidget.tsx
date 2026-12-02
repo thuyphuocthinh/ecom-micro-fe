@@ -21,15 +21,19 @@ export function AiAssistantWidget() {
       {isOpen && (
         <AiChatPanel
           isSignedIn={chat.isSignedIn}
+          sessionId={chat.sessionId}
           messages={chat.messages}
           isStreaming={chat.isStreaming}
           isReconnecting={chat.isReconnecting}
+          isLoadingHistory={chat.isLoadingHistory}
           activeToolName={chat.activeToolName}
           reconnectNotice={chat.reconnectNotice}
           onSend={chat.sendMessage}
           onRetry={chat.retryLastFailed}
           onApprovalDecision={chat.decideApproval}
           onUploadImage={chat.uploadImage}
+          onSupportTicketCreated={chat.appendSupportTicket}
+          onSelectSession={chat.selectSession}
           onStop={chat.stopGenerating}
           onReset={chat.resetChat}
           onClose={() => setIsOpen(false)}

@@ -3,12 +3,12 @@ import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, CLIENT_ERROR_CODES, storefrontEvents } from "@ecom/api";
 import { AuthContext, type AuthStatus } from "@/features/auth/auth-context.ts";
-import { aiAssistantService } from "@/services/ai-assistant.service.ts";
 import {
   AI_SESSION_STORAGE_PREFIX,
   AI_STREAM_EVENTS,
   AI_TOOL_NAMES,
 } from "../constants/ai-assistant.constants.ts";
+import { aiAssistantService } from "../services/ai-assistant.service.ts";
 import { useAiAssistantChat } from "./useAiAssistantChat.ts";
 
 function makeWrapper(status: AuthStatus, displayName?: string) {

@@ -1,4 +1,8 @@
-import type { paths } from "./generated/schema";
+import type { paths as GeneratedPaths } from "./generated/schema";
+import type { StorefrontPaths } from "./storefront-paths";
+
+export type paths = Omit<GeneratedPaths, keyof StorefrontPaths> &
+  StorefrontPaths;
 
 /** The wrapper around every successful backend answer. */
 export interface ApiSuccess<T> {
@@ -104,6 +108,7 @@ export type RequestOptions<P extends string, M extends HttpMethod> = Optional<
 > &
   Optional<"query", QueryParams<Operation<P, M>>> &
   Optional<"body", RequestBody<Operation<P, M>>> & {
+    headers?: Record<string, string>;
     /** One key per attempt, for placing an order and paying. Keep it the same on every retry. */
     idempotencyKey?: string;
     signal?: AbortSignal;

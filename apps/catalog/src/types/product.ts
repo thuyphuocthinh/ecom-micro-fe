@@ -47,17 +47,3 @@ export interface ProductFilterParams {
   page?: number;
   limit?: number;
 }
-
-export interface ProductsPageMeta {
-  page?: number;
-  limit?: number;
-  hasMore?: boolean;
-  nextCursor?: string;
-  total?: number;
-  totalCapped?: boolean;
-}
-
-export interface ProductsResponse {
-  products: Product[];
-  meta: ProductsPageMeta;
-}

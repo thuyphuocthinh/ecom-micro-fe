@@ -1,10 +1,10 @@
 import { ApiError, CLIENT_ERROR_CODES, storefrontEvents } from "@ecom/api";
-import { aiAssistantService } from "@/services/ai-assistant.service.ts";
 import {
   AI_CART_MUTATING_TOOLS,
   AI_STREAM_EVENTS,
   AI_UI_COPY,
 } from "../constants/ai-assistant.constants.ts";
+import { aiAssistantService } from "../services/ai-assistant.service.ts";
 import type { AiChatAction } from "./ai-chat.reducer.ts";
 import type { AiStreamEvent } from "../types/ai-chat.types.ts";
 

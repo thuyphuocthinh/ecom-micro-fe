@@ -6,8 +6,8 @@ import {
   type KeyboardEvent,
 } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
+import type { CategorySuggestItem, ProductSuggestPreview } from "@/types";
 import { useProductSuggest } from "./useProductSuggest.ts";
-import type { CategorySuggestItem, ProductSuggestPreview } from "./types.ts";
 
 export function useSearchAutocomplete() {
   const [searchParams] = useSearchParams();

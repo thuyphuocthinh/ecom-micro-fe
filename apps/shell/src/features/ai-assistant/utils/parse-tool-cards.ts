@@ -1,16 +1,19 @@
 import {
   AI_CHECKOUT_DRAFT_TYPE,
+  AI_SUPPORT_TICKET_CREATED_TYPE,
   AI_TOOL_NAMES,
 } from "../constants/ai-assistant.constants.ts";
 import type {
   AiCheckoutDraftData,
   AiCheckoutDraftItem,
   AiProductCardData,
+  AiSupportTicketCardData,
 } from "../types/ai-chat.types.ts";
 
 export interface ParsedToolUiCards {
   productCards?: AiProductCardData[];
   checkoutDraft?: AiCheckoutDraftData;
+  supportTicket?: AiSupportTicketCardData;
 }
 
 const MAX_CARDS_PER_MESSAGE = 3;
@@ -175,6 +178,25 @@ export function parseToolUiCard(
   if (toolName === AI_TOOL_NAMES.PREPARE_CHECKOUT_DRAFT) {
     const draft = toCheckoutDraft(payload);
     return draft ? { checkoutDraft: draft } : null;
+  }
+
+  if (
+    toolName === AI_TOOL_NAMES.CREATE_SUPPORT_TICKET &&
+    payload.type === AI_SUPPORT_TICKET_CREATED_TYPE &&
+    typeof payload.ticketId === "string" &&
+    typeof payload.ticketCode === "string" &&
+    typeof payload.subject === "string"
+  ) {
+    return {
+      supportTicket: {
+        ticketId: payload.ticketId,
+        ticketCode: payload.ticketCode,
+        subject: payload.subject,
+        category:
+          typeof payload.category === "string" ? payload.category : "OTHER",
+        status: typeof payload.status === "string" ? payload.status : "OPEN",
+      },
+    };
   }
 
   return null;

@@ -6,6 +6,8 @@ export const AI_CHAT_ROUTES = {
   USER_STOP: "/ai/stop",
   RECONNECT_STREAM: "/ai/stream",
   HISTORY: "/ai/history",
+  SESSIONS: "/ai/sessions",
+  SESSION_BY_ID: "/ai/sessions/{sessionId}",
   APPROVE: "/ai/approve",
   UPLOAD_IMAGE: "/ai/images",
 } as const;
@@ -18,6 +20,7 @@ export const AI_SSE_HEADERS = {
 export const AI_GUEST_ID_STORAGE_KEY = "ecom.ai.guestId" as const;
 export const AI_SESSION_STORAGE_PREFIX = "ecom.ai.session:" as const;
 export const AI_HISTORY_LIMIT = 40;
+export const AI_SESSIONS_PAGE_SIZE = 20;
 
 /** Event names chuẩn Vercel AI UI Message Stream từ backend */
 export const AI_UPSTREAM_EVENTS = {
@@ -52,6 +55,7 @@ export const AI_TOOL_NAMES = {
   PREPARE_CHECKOUT_DRAFT: "prepare_checkout_draft",
   CANCEL_MY_ORDER: "cancel_my_order",
   REORDER_FROM_ORDER: "reorder_from_order",
+  CREATE_SUPPORT_TICKET: "create_support_ticket",
 } as const;
 
 export const AI_CART_MUTATING_TOOLS: ReadonlySet<string> = new Set([
@@ -92,6 +96,7 @@ export const AI_TOOL_LABELS: Readonly<Record<string, string>> = {
   prepare_checkout_draft: "Đang lập bản nháp thanh toán...",
   cancel_my_order: "Đang xử lý yêu cầu hủy đơn hàng...",
   reorder_from_order: "Đang thêm lại sản phẩm từ đơn cũ...",
+  create_support_ticket: "Đang tạo phiếu hỗ trợ chuyển CSKH...",
 };
 
 export const AI_COMPOSER_LIMITS = {
@@ -102,6 +107,7 @@ export const AI_COMPOSER_LIMITS = {
 } as const;
 
 export const AI_CHECKOUT_DRAFT_TYPE = "checkout_draft" as const;
+export const AI_SUPPORT_TICKET_CREATED_TYPE = "support_ticket_created" as const;
 
 export const AI_UI_COPY = {
   DEFAULT_ERROR: "Chưa gửi được tin nhắn lúc này. Bạn thử lại nhé.",

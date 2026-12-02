@@ -8,6 +8,7 @@ import type {
   AiChatMessage,
   AiProductCardData,
   AiStreamEvent,
+  AiSupportTicketCardData,
 } from "../types/ai-chat.types.ts";
 
 export type AiChatPhase = "idle" | "streaming" | "reconnecting";
@@ -63,7 +64,8 @@ export type AiChatAction =
   | { type: "RECONNECT_STARTED" }
   | { type: "RECONNECT_SUCCEEDED" }
   | { type: "TURN_FAILED"; errorMessage: string }
-  | { type: "TURN_FINISHED" };
+  | { type: "TURN_FINISHED" }
+  | { type: "APPEND_SUPPORT_TICKET"; ticket: AiSupportTicketCardData };
 
 export function createInitialChatState(
   isSignedIn: boolean,
@@ -169,6 +171,7 @@ function reduceStreamEvent(
             ? dedupeProductCards(m.productCards, card.productCards)
             : m.productCards,
           checkoutDraft: card.checkoutDraft ?? m.checkoutDraft,
+          supportTicket: card.supportTicket ?? m.supportTicket,
         })),
       };
     }
@@ -238,18 +241,29 @@ export function aiChatReducer(
       };
     }
     case "HYDRATE_HISTORY": {
-      if (action.messages.length === 0) {
-        return { ...state, sessionId: action.sessionId };
-      }
+      const hasMessages = action.messages.length > 0;
       const welcome = state.messages[0]
-        ? { ...state.messages[0], showStarters: false }
+        ? { ...state.messages[0], showStarters: !hasMessages }
         : null;
       return {
         ...state,
+        phase: "idle",
+        activeMessageId: null,
+        activeTurnLocalId: null,
+        activeTurnPrompt: null,
+        activeTurnImages: [],
+        activeToolName: null,
+        reconnectNotice: null,
         sessionId: action.sessionId,
         lastFailedPrompt: null,
         lastFailedImages: [],
-        messages: welcome ? [welcome, ...action.messages] : action.messages,
+        messages: hasMessages
+          ? welcome
+            ? [welcome, ...action.messages]
+            : action.messages
+          : welcome
+            ? [welcome]
+            : [],
       };
     }
     case "START_TURN": {
@@ -357,5 +371,21 @@ export function aiChatReducer(
       };
     case "TURN_FINISHED":
       return { ...state, phase: "idle", activeToolName: null };
+    case "APPEND_SUPPORT_TICKET":
+      return {
+        ...state,
+        messages: [
+          ...state.messages.map((m) =>
+            m.showStarters ? { ...m, showStarters: false } : m,
+          ),
+          {
+            id: `ticket-${Date.now()}`,
+            role: "assistant",
+            content:
+              "Mình đã chuyển yêu cầu của bạn kèm tóm tắt cuộc trò chuyện đến đội ngũ CSKH.",
+            supportTicket: action.ticket,
+          },
+        ],
+      };
   }
 }

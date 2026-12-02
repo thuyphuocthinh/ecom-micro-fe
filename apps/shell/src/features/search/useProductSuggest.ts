@@ -1,8 +1,8 @@
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
-import type { ProductSuggestResponse } from "./types.ts";
 import { queryKeys } from "@/constants/queryKeys.ts";
 import { catalogService } from "@/services/catalog.service.ts";
+import type { ProductSuggestResponse } from "@/types";
 
 export interface UseProductSuggestOptions {
   debounceMs?: number;

@@ -134,6 +134,7 @@ describe("SearchPage Integration (AC-1 to AC-9)", () => {
         hasMore: false,
         total: 2,
       },
+      replayed: false,
     });
   });
 
@@ -284,6 +285,7 @@ describe("SearchPage Integration (AC-1 to AC-9)", () => {
         hasMore: false,
         total: 0,
       },
+      replayed: false,
     });
 
     const user = userEvent.setup();
@@ -314,6 +316,7 @@ describe("SearchPage Integration (AC-1 to AC-9)", () => {
           nextCursor: "cursor-2",
           total: 2,
         },
+        replayed: false,
       })
       .mockResolvedValueOnce({
         data: [mockProducts[1]],
@@ -323,6 +326,7 @@ describe("SearchPage Integration (AC-1 to AC-9)", () => {
           hasMore: false,
           total: 2,
         },
+        replayed: false,
       });
 
     const user = userEvent.setup();
@@ -404,6 +408,7 @@ describe("SearchPage add to cart is busy while it runs", () => {
     vi.mocked(productService.getProducts).mockResolvedValue({
       data: mockProducts,
       meta: { page: 1, limit: 12, hasMore: false, total: 2 },
+      replayed: false,
     });
     session.set({ accessToken: "access-123", refreshToken: "refresh-123" });
   });

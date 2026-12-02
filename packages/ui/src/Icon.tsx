@@ -33,7 +33,11 @@ export type IconName =
   | "square-pen"
   | "send"
   | "square"
-  | "chevron-right";
+  | "chevron-right"
+  | "arrow-left"
+  | "headphones"
+  | "history"
+  | "trash";
 
 export interface IconProps extends ComponentProps<"svg"> {
   name: IconName;
@@ -234,6 +238,34 @@ const iconPaths: Record<IconName, () => ReactNode> = {
   ),
   square: () => <rect x="6" y="6" width="12" height="12" rx="2" />,
   "chevron-right": () => <path d="m9 18 6-6-6-6" />,
+  "arrow-left": () => (
+    <>
+      <path d="m12 19-7-7 7-7" />
+      <path d="M19 12H5" />
+    </>
+  ),
+  headphones: () => (
+    <>
+      <path d="M3 18v-6a9 9 0 0 1 18 0v6" />
+      <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z" />
+    </>
+  ),
+  history: () => (
+    <>
+      <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+      <path d="M3 3v5h5" />
+      <path d="M12 7v5l4 2" />
+    </>
+  ),
+  trash: () => (
+    <>
+      <path d="M3 6h18" />
+      <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+      <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+      <line x1="10" x2="10" y1="11" y2="17" />
+      <line x1="14" x2="14" y1="11" y2="17" />
+    </>
+  ),
 };
 
 export function Icon({

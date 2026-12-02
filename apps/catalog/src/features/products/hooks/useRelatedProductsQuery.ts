@@ -10,12 +10,15 @@ export function useRelatedProductsQuery(
 ) {
   return useQuery<Product[], Error>({
     queryKey: queryKeys.products.related(categoryId, currentProductId),
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (!categoryId) return [];
-      const res = await productService.getProducts({
-        categoryId,
-        limit: limit + 2, // Request extra in case currentProductId is in the result
-      });
+      const res = await productService.getProducts(
+        {
+          categoryId,
+          limit: limit + 2, // Request extra in case currentProductId is in the result
+        },
+        { signal },
+      );
       const list = res.data ?? [];
       return list.filter((p) => p.id !== currentProductId).slice(0, limit);
     },

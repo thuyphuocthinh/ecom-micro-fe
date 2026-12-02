@@ -18,6 +18,7 @@ export function AccountNav({ className }: AccountNavProps) {
   const isProfile = location.pathname.startsWith("/account/profile");
   const isOrders = location.pathname.startsWith("/account/orders");
   const isAddresses = location.pathname.startsWith("/account/addresses");
+  const isSupport = location.pathname.startsWith("/account/support");
 
   return (
     <nav aria-label="Tài khoản" className={className}>
@@ -76,6 +77,19 @@ export function AccountNav({ className }: AccountNavProps) {
         >
           <Icon name="addresses" size={20} className="shrink-0" />
           <span>Sổ địa chỉ</span>
+        </Link>
+
+        <Link
+          to="/account/support"
+          aria-current={isSupport ? "page" : undefined}
+          className={`flex items-center gap-3 min-h-[46px] px-3.5 rounded-control font-medium text-[15px] transition-colors ${
+            isSupport
+              ? "bg-[#eaf0ff] text-brand-dark font-bold"
+              : "text-ink-2 hover:bg-[#f1f3f6] hover:text-ink"
+          }`}
+        >
+          <Icon name="headphones" size={20} className="shrink-0" />
+          <span>Yêu cầu hỗ trợ</span>
         </Link>
 
         {/* Logout button */}

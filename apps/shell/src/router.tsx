@@ -43,6 +43,16 @@ const OrderDetailPage = lazy(() =>
     default: m.OrderDetailPage,
   })),
 );
+const SupportTicketsPage = lazy(() =>
+  import("@/pages/SupportTicketsPage.tsx").then((m) => ({
+    default: m.SupportTicketsPage,
+  })),
+);
+const SupportTicketDetailPage = lazy(() =>
+  import("@/pages/SupportTicketDetailPage.tsx").then((m) => ({
+    default: m.SupportTicketDetailPage,
+  })),
+);
 const NotFoundPage = lazy(() =>
   import("@/pages/NotFoundPage.tsx").then((m) => ({ default: m.NotFoundPage })),
 );
@@ -162,6 +172,14 @@ export const router = createBrowserRouter([
           {
             path: "orders",
             element: <OrdersPage />,
+          },
+          {
+            path: "support",
+            element: <SupportTicketsPage />,
+          },
+          {
+            path: "support/:id",
+            element: <SupportTicketDetailPage />,
           },
         ],
       },

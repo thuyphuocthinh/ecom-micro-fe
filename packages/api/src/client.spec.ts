@@ -23,6 +23,17 @@ describe("successful answers (AC-1)", () => {
     expect(result.data).toEqual({ id: "o1" });
     expect(result.meta).toBeUndefined();
   });
+
+  it("handles 204 No Content without throwing BAD_RESPONSE", async () => {
+    const { api } = setup(() => new Response(null, { status: 204 }));
+
+    const result = await api.delete("/ai/sessions/{sessionId}", {
+      params: { sessionId: "sess-1" },
+    });
+
+    expect(result.data).toBeNull();
+    expect(result.replayed).toBe(false);
+  });
 });
 
 describe("requests", () => {
