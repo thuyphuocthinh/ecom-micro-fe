@@ -3,10 +3,11 @@ import {
   Button,
   FileTrigger,
   Icon,
-  Image,
+  ImageAttachmentList,
   Spinner,
   Textarea,
   Tooltip,
+  useImageUpload,
 } from "@ecom/ui";
 import { ApiError } from "@ecom/api";
 import {
@@ -33,10 +34,30 @@ export function AiChatComposer({
 }: AiChatComposerProps) {
   const [value, setValue] = useState("");
   const [attachments, setAttachments] = useState<string[]>([]);
-  const [isUploading, setIsUploading] = useState(false);
-  const [uploadError, setUploadError] = useState<string | null>(null);
   const [isOverflowing, setIsOverflowing] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
+
+  const {
+    isUploading,
+    error: uploadError,
+    canAddMore: hasUploadSlots,
+    uploadFiles,
+    removeAt,
+    clearError,
+  } = useImageUpload({
+    urls: attachments,
+    onChange: setAttachments,
+    onUpload: canAttachImages ? onUploadImage : undefined,
+    maxCount: AI_IMAGE_LIMITS.MAX_ATTACHMENTS,
+    maxBytes: AI_IMAGE_LIMITS.MAX_BYTES,
+    disabled,
+    extractErrorMessage: (error) =>
+      error instanceof ApiError
+        ? error.userMessage
+        : error instanceof Error
+          ? error.message
+          : "Không thể tải ảnh lên lúc này.",
+  });
 
   const syncHeight = (el: HTMLTextAreaElement | null) => {
     if (!el) return;
@@ -50,38 +71,6 @@ export function AiChatComposer({
     setIsOverflowing(natural > AI_COMPOSER_LIMITS.MAX_HEIGHT_PX);
   };
 
-  const handleSelectFiles = async (files: File[]) => {
-    if (!onUploadImage || disabled || isUploading) return;
-    const remainingSlots = AI_IMAGE_LIMITS.MAX_ATTACHMENTS - attachments.length;
-    if (remainingSlots <= 0) return;
-
-    const batch = files.slice(0, remainingSlots);
-    setUploadError(null);
-    setIsUploading(true);
-    try {
-      const uploadedUrls: string[] = [];
-      for (const file of batch) {
-        if (file.size > AI_IMAGE_LIMITS.MAX_BYTES) {
-          throw new Error("Ảnh vượt quá giới hạn 5MB.");
-        }
-        uploadedUrls.push(await onUploadImage(file));
-      }
-      setAttachments((prev) =>
-        [...prev, ...uploadedUrls].slice(0, AI_IMAGE_LIMITS.MAX_ATTACHMENTS),
-      );
-    } catch (error) {
-      const msg =
-        error instanceof ApiError
-          ? error.userMessage
-          : error instanceof Error
-            ? error.message
-            : "Không thể tải ảnh lên lúc này.";
-      setUploadError(msg);
-    } finally {
-      setIsUploading(false);
-    }
-  };
-
   const submitValue = () => {
     if (disabled || isUploading || !value.trim()) return;
     const sentImages = attachments.length > 0 ? attachments : undefined;
@@ -92,7 +81,7 @@ export function AiChatComposer({
     }
     setValue("");
     setAttachments([]);
-    setUploadError(null);
+    clearError();
     setIsOverflowing(false);
     if (inputRef.current) {
       inputRef.current.style.height = `${AI_COMPOSER_LIMITS.MIN_HEIGHT_PX}px`;
@@ -112,43 +101,19 @@ export function AiChatComposer({
   };
 
   const showCounter = value.length >= AI_COMPOSER_LIMITS.COUNTER_WARN_THRESHOLD;
-  const canAddMore =
-    canAttachImages &&
-    Boolean(onUploadImage) &&
-    attachments.length < AI_IMAGE_LIMITS.MAX_ATTACHMENTS;
+  const canAddMore = canAttachImages && hasUploadSlots;
 
   return (
     <form
       onSubmit={handleSubmit}
       className="bg-card border-t border-line px-3 py-2.5 shrink-0 space-y-1.5"
     >
-      {attachments.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {attachments.map((url) => (
-            <div key={url} className="relative">
-              <Image
-                src={url}
-                alt="Ảnh sắp gửi"
-                className="size-12 rounded-control object-cover border border-line"
-                fallback={null}
-              />
-              <Button
-                type="button"
-                variant="secondary"
-                size="icon-sm"
-                shape="pill"
-                aria-label="Gỡ ảnh đính kèm"
-                onClick={() =>
-                  setAttachments((prev) => prev.filter((item) => item !== url))
-                }
-                className="absolute -top-1.5 -right-1.5 !size-5 shadow-xs"
-              >
-                <Icon name="x" size={11} />
-              </Button>
-            </div>
-          ))}
-        </div>
-      )}
+      <ImageAttachmentList
+        urls={attachments}
+        size="sm"
+        alt="Ảnh sắp gửi"
+        onRemove={removeAt}
+      />
 
       {uploadError && (
         <p role="alert" className="text-[11px] text-err">
@@ -163,15 +128,15 @@ export function AiChatComposer({
             multiple
             disabled={disabled || isUploading || !canAddMore}
             onSelectFiles={(files) => {
-              void handleSelectFiles(files);
+              void uploadFiles(files);
             }}
           >
             {(openPicker) => (
               <Tooltip
                 content={
                   canAddMore
-                    ? "Đính kèm ảnh (tối đa 3 ảnh)"
-                    : "Đã đủ tối đa 3 ảnh"
+                    ? `Đính kèm ảnh (tối đa ${AI_IMAGE_LIMITS.MAX_ATTACHMENTS} ảnh)`
+                    : `Đã đủ tối đa ${AI_IMAGE_LIMITS.MAX_ATTACHMENTS} ảnh`
                 }
                 side="top"
               >

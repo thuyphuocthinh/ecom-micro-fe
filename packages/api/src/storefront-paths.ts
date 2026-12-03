@@ -20,6 +20,8 @@ export interface SupportTicketMessageDto {
   senderId: string | null;
   senderName: string;
   body: string;
+  attachments?: string[];
+  isInternal?: boolean;
   createdAt: string;
 }
 
@@ -54,6 +56,7 @@ export interface CreateSupportTicketBodyDto {
   orderId?: string;
   aiSessionId?: string;
   transcript?: Array<{ role: "user" | "assistant"; content: string }>;
+  attachments?: string[];
 }
 
 export interface AiStopBodyDto {
@@ -145,13 +148,35 @@ export interface StorefrontPaths {
       parameters: { path: { id: string } };
       requestBody: {
         content: {
-          "application/json": { body: string };
+          "application/json": { body: string; attachments?: string[] };
         };
       };
       responses: {
         201: {
           content: {
             "application/json": SupportTicketDetailDto;
+          };
+        };
+      };
+    };
+  };
+
+  "/api/v1/uploads/images": {
+    post: {
+      parameters: {
+        query?: {
+          folder?: "ai-chat" | "support-tickets";
+        };
+      };
+      requestBody: {
+        content: {
+          "multipart/form-data": FormData;
+        };
+      };
+      responses: {
+        201: {
+          content: {
+            "application/json": AiUploadedImageDto;
           };
         };
       };
@@ -215,6 +240,7 @@ export interface StorefrontPaths {
     get: {
       parameters: {
         query?: {
+          q?: string;
           page?: number;
           limit?: number;
         };
@@ -231,6 +257,21 @@ export interface StorefrontPaths {
 
   "/api/v1/ai/sessions/{sessionId}": {
     parameters: { path: { sessionId: string } };
+    patch: {
+      parameters: { path: { sessionId: string } };
+      requestBody: {
+        content: {
+          "application/json": { title: string };
+        };
+      };
+      responses: {
+        200: {
+          content: {
+            "application/json": AiChatSessionSummaryDto;
+          };
+        };
+      };
+    };
     delete: {
       parameters: { path: { sessionId: string } };
       responses: {

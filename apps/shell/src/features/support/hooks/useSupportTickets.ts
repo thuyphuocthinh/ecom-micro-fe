@@ -19,13 +19,6 @@ export function useMySupportTicketDetailQuery(ticketId: string | undefined) {
     queryKey: queryKeys.support.detail(ticketId),
     queryFn: async () => (await supportService.getTicketDetail(ticketId!)).data,
     enabled: Boolean(ticketId),
-    refetchInterval: (query) => {
-      const status = query.state.data?.status;
-      return status && status !== "CLOSED" && status !== "RESOLVED"
-        ? 15_000
-        : false;
-    },
-    refetchIntervalInBackground: false,
   });
 }
 
@@ -46,13 +39,15 @@ export function useCreateSupportTicketMutation() {
 export function useReplySupportTicketMutation(ticketId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (body: string) =>
-      (await supportService.replyTicket(ticketId, body)).data,
+    mutationFn: async (payload: { body: string; attachments?: string[] }) =>
+      (await supportService.replyTicket(ticketId, payload)).data,
     onSuccess: (updated) => {
       queryClient.setQueryData(queryKeys.support.detail(ticketId), updated);
     },
     onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.support.all });
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.support.lists(),
+      });
     },
   });
 }

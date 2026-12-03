@@ -2,12 +2,11 @@ import {
   useEffect,
   useRef,
   useState,
-  useMemo,
   useCallback,
   type PointerEvent,
   type DragEvent,
 } from "react";
-import { Button } from "@ecom/ui";
+import { Button, Icon, validateImageFile } from "@ecom/ui";
 import { toast } from "sonner";
 
 export interface AvatarCropModalProps {
@@ -20,7 +19,6 @@ export interface AvatarCropModalProps {
 
 const CROP_SIZE = 260; // diameter of the crop circle in px
 const OUTPUT_SIZE = 400; // exported canvas size in px
-const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_RAW_SIZE_BYTES = 10 * 1024 * 1024; // 10MB
 
 interface AvatarCropModalDialogProps extends Omit<
@@ -54,24 +52,19 @@ function AvatarCropModalDialog({
   } | null>(null);
   const imageElementRef = useRef<HTMLImageElement | null>(null);
 
-  const imageSrc = useMemo(
-    () => URL.createObjectURL(currentFile),
-    [currentFile],
-  );
-
+  // Create & revoke ObjectURL in the same effect so React StrictMode remounts cleanly
   useEffect(() => {
+    const imgEl = imageElementRef.current;
+    if (!imgEl) return;
+
+    const objectUrl = URL.createObjectURL(currentFile);
+    imgEl.src = objectUrl;
+
     return () => {
-      URL.revokeObjectURL(imageSrc);
+      imgEl.removeAttribute("src");
+      URL.revokeObjectURL(objectUrl);
     };
-  }, [imageSrc]);
-
-  useEffect(() => {
-    const img = new Image();
-    img.src = imageSrc;
-    img.onload = () => {
-      setImgNaturalSize({ width: img.naturalWidth, height: img.naturalHeight });
-    };
-  }, [imageSrc]);
+  }, [currentFile]);
 
   // Close on Escape key
   useEffect(() => {
@@ -86,15 +79,15 @@ function AvatarCropModalDialog({
 
   // Validate and apply a new file (e.g. from Drag & Drop)
   const handleNewFile = useCallback((file: File) => {
-    if (!ALLOWED_TYPES.includes(file.type)) {
-      toast.error("Chỉ chấp nhận file ảnh định dạng JPEG, PNG hoặc WebP");
-      return;
-    }
-    if (file.size > MAX_RAW_SIZE_BYTES) {
-      toast.error("Dung lượng ảnh tối đa 10 MB");
+    const validationError = validateImageFile(file, {
+      maxBytes: MAX_RAW_SIZE_BYTES,
+    });
+    if (validationError) {
+      toast.error(validationError);
       return;
     }
     setCurrentFile(file);
+    setImgNaturalSize({ width: 0, height: 0 });
     setZoom(1);
     setPan({ x: 0, y: 0 });
   }, []);
@@ -237,18 +230,7 @@ function AvatarCropModalDialog({
             aria-label="Đóng"
             className="size-8 min-h-0 p-0 rounded-lg text-muted hover:text-ink hover:bg-canvas inline-flex items-center justify-center transition-colors disabled:opacity-50"
           >
-            <svg
-              className="size-5"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <line x1="18" y1="6" x2="6" y2="18" />
-              <line x1="6" y1="6" x2="18" y2="18" />
-            </svg>
+            <Icon name="x" size={20} />
           </Button>
         </div>
 
@@ -264,9 +246,17 @@ function AvatarCropModalDialog({
           >
             <img
               ref={imageElementRef}
-              src={imageSrc}
               alt="Xem trước ảnh cắt"
               draggable={false}
+              onLoad={(e) => {
+                const { naturalWidth, naturalHeight } = e.currentTarget;
+                if (naturalWidth > 0 && naturalHeight > 0) {
+                  setImgNaturalSize({
+                    width: naturalWidth,
+                    height: naturalHeight,
+                  });
+                }
+              }}
               style={{
                 width: `${imgDisplayWidth}px`,
                 height: `${imgDisplayHeight}px`,

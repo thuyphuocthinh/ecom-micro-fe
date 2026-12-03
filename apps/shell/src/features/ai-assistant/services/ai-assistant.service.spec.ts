@@ -212,8 +212,9 @@ describe("aiAssistantService", () => {
     const uploaded = await aiAssistantService.uploadImage(file);
     expect(uploaded.url).toBe("https://cdn.example.com/uploaded.webp");
     expect(postSpy).toHaveBeenCalledWith(
-      AI_CHAT_ROUTES.UPLOAD_IMAGE,
+      "/uploads/images",
       expect.objectContaining({
+        query: { folder: "ai-chat" },
         body: expect.any(FormData),
         silent: true,
       }),

@@ -1,4 +1,5 @@
 import { api, type AiChatSessionSummaryDto, type ApiResult } from "@ecom/api";
+import { uploadService } from "@/services/upload.service.ts";
 import {
   AI_CHAT_ROUTES,
   AI_SSE_HEADERS,
@@ -103,19 +104,32 @@ export const aiAssistantService = {
       signal: params.signal,
       silent: true,
     });
-    return parseHistoryMessages(result.data);
+    return parseHistoryMessages(result.data, params.sessionId);
   },
 
   listSessions(params?: {
+    q?: string;
     page?: number;
     limit?: number;
   }): Promise<ApiResult<AiChatSessionSummaryDto[]>> {
     return api.get(AI_CHAT_ROUTES.SESSIONS, {
       query: {
+        ...(params?.q ? { q: params.q } : {}),
         page: params?.page,
         limit: params?.limit,
       },
     });
+  },
+
+  async renameSession(
+    sessionId: string,
+    title: string,
+  ): Promise<AiChatSessionSummaryDto> {
+    const res = await api.patch(AI_CHAT_ROUTES.SESSION_BY_ID, {
+      params: { sessionId },
+      body: { title },
+    });
+    return res.data;
   },
 
   async archiveSession(sessionId: string): Promise<void> {
@@ -143,14 +157,7 @@ export const aiAssistantService = {
     });
   },
 
-  async uploadImage(file: File): Promise<AiUploadedImage> {
-    const formData = new FormData();
-    formData.append("file", file);
-
-    const result = await api.post(AI_CHAT_ROUTES.UPLOAD_IMAGE, {
-      body: formData,
-      silent: true,
-    });
-    return result.data;
+  uploadImage(file: File): Promise<AiUploadedImage> {
+    return uploadService.uploadImage(file, "ai-chat", { silent: true });
   },
 };

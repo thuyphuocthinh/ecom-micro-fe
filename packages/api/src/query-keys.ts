@@ -63,15 +63,17 @@ export const queryKeys = {
   },
   ai: {
     all: ["ai"] as const,
+    sessionLists: () => [...queryKeys.ai.all, "sessions"] as const,
     sessions: (filters: Record<string, unknown> | object = {}) =>
-      [...queryKeys.ai.all, "sessions", filters] as const,
+      [...queryKeys.ai.sessionLists(), filters] as const,
     history: (sessionId: string) =>
       [...queryKeys.ai.all, "history", sessionId] as const,
   },
   support: {
     all: ["support"] as const,
+    lists: () => [...queryKeys.support.all, "list"] as const,
     list: (filters: Record<string, unknown> | object = {}) =>
-      [...queryKeys.support.all, "list", filters] as const,
+      [...queryKeys.support.lists(), filters] as const,
     detail: (id: string | undefined) =>
       [...queryKeys.support.all, "detail", id] as const,
   },

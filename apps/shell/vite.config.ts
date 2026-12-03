@@ -62,6 +62,7 @@ export default defineConfig(({ mode }) => {
       // is no cross-origin request (and no CORS) while developing
       proxy: {
         "/api": { target: apiUrl, changeOrigin: true },
+        "/socket.io": { target: apiUrl, changeOrigin: true, ws: true },
       },
     },
   };

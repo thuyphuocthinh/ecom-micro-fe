@@ -20,6 +20,8 @@ export interface SupportTicketMessage {
   senderId: string | null;
   senderName: string;
   body: string;
+  attachments?: string[];
+  isInternal?: boolean;
   createdAt: string;
 }
 
@@ -54,4 +56,5 @@ export interface CreateSupportTicketPayload {
   orderId?: string;
   aiSessionId?: string;
   transcript?: Array<{ role: "user" | "assistant"; content: string }>;
+  attachments?: string[];
 }

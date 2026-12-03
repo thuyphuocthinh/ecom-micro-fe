@@ -24,4 +24,7 @@ export * from "./src/Checkbox";
 export * from "./src/Radio";
 export * from "./src/RadioGroup";
 export * from "./src/FileTrigger";
+export * from "./src/useImageUpload";
+export * from "./src/ImageAttachmentList";
+export * from "./src/ImageUploader";
 export * from "./src/ConfirmDialog";

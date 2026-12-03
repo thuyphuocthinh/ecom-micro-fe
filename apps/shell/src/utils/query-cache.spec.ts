@@ -61,6 +61,7 @@ describe("clearUserData (AC-5)", () => {
       "orders",
       "checkout",
       "ai",
+      "support",
     ]);
   });
 

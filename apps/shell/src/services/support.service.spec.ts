@@ -68,7 +68,7 @@ describe("supportService", () => {
       params: { id: "tkt_1" },
     });
 
-    await supportService.replyTicket("tkt_1", "Bổ sung mã vận đơn");
+    await supportService.replyTicket("tkt_1", { body: "Bổ sung mã vận đơn" });
     expect(api.post).toHaveBeenCalledWith("/support/tickets/{id}/messages", {
       params: { id: "tkt_1" },
       body: { body: "Bổ sung mã vận đơn" },

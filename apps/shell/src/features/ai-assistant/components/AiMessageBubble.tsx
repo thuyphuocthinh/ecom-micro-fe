@@ -1,4 +1,4 @@
-import { Button, Icon, Image, Tooltip } from "@ecom/ui";
+import { Button, Icon, ImageAttachmentList, Tooltip } from "@ecom/ui";
 import { useSmoothStreamedText } from "../hooks/useSmoothStreamedText.ts";
 import type {
   AiChatMessage,
@@ -48,17 +48,13 @@ export function AiMessageBubble({
       <div className="flex justify-end">
         <div className="max-w-[85%] rounded-card rounded-br-xs px-3.5 py-2.5 bg-brand text-white text-[13.5px] leading-relaxed shadow-xs whitespace-pre-line space-y-2">
           {message.images && message.images.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              {message.images.map((url) => (
-                <Image
-                  key={url}
-                  src={url}
-                  alt="Ảnh đính kèm"
-                  className="size-14 rounded-control object-cover border border-white/25"
-                  fallback={null}
-                />
-              ))}
-            </div>
+            <ImageAttachmentList
+              urls={message.images}
+              size="sm"
+              alt="Ảnh đính kèm"
+              className="gap-1.5"
+              imageClassName="border-white/25"
+            />
           )}
           <div>{message.content}</div>
         </div>

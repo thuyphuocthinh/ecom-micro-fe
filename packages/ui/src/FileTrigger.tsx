@@ -4,6 +4,7 @@ export interface FileTriggerProps {
   accept: string;
   multiple?: boolean;
   disabled?: boolean;
+  ariaLabel?: string;
   onSelectFiles: (files: File[]) => void;
   children: (trigger: () => void) => ReactNode;
 }
@@ -13,6 +14,7 @@ export function FileTrigger({
   accept,
   multiple = false,
   disabled = false,
+  ariaLabel,
   onSelectFiles,
   children,
 }: FileTriggerProps) {
@@ -39,7 +41,8 @@ export function FileTrigger({
         onChange={handleChange}
         className="sr-only"
         tabIndex={-1}
-        aria-hidden="true"
+        aria-label={ariaLabel}
+        aria-hidden={ariaLabel ? undefined : true}
       />
       {children(openPicker)}
     </>

@@ -48,4 +48,54 @@ describe("parseHistoryMessages", () => {
       },
     ]);
   });
+
+  it("hydrates UI supportTicket card and pendingApproval from history metadata and root payload", () => {
+    const messages = parseHistoryMessages(
+      {
+        pendingApproval: {
+          messageId: "t-2",
+          toolName: "cancel_my_order",
+          summary: "Xác nhận hủy đơn #ORD-99",
+        },
+        turns: [
+          {
+            id: "t-2",
+            role: "assistant",
+            text: "Mình đã tạo phiếu hỗ trợ và chờ bạn xác nhận hủy đơn.",
+            metadata: {
+              toolCalls: [
+                {
+                  tool: "create_support_ticket",
+                  result: {
+                    type: "support_ticket_created",
+                    ticketId: "tkt_1",
+                    ticketCode: "TK-001",
+                    subject: "Hỗ trợ đơn hàng",
+                    category: "ORDER_ISSUE",
+                    status: "OPEN",
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+      "sess-99",
+    );
+
+    expect(messages).toHaveLength(1);
+    expect(messages[0].supportTicket).toEqual({
+      ticketId: "tkt_1",
+      ticketCode: "TK-001",
+      subject: "Hỗ trợ đơn hàng",
+      category: "ORDER_ISSUE",
+      status: "OPEN",
+    });
+    expect(messages[0].approval).toMatchObject({
+      sessionId: "sess-99",
+      messageId: "t-2",
+      toolName: "cancel_my_order",
+      status: "pending",
+    });
+  });
 });

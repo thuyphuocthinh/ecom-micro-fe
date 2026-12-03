@@ -1,5 +1,6 @@
+import { StrictMode } from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import { AvatarCropModal } from "./AvatarCropModal.tsx";
@@ -187,5 +188,47 @@ describe("AvatarCropModal", () => {
     });
 
     expect(toast.error).toHaveBeenCalledWith("Dung lượng ảnh tối đa 10 MB");
+  });
+
+  it("keeps a live (non-revoked) ObjectURL under React StrictMode and crops successfully", async () => {
+    let seq = 0;
+    const revoked = new Set<string>();
+    window.URL.createObjectURL = vi.fn(() => {
+      seq += 1;
+      return `blob:http://localhost/avatar-${seq}`;
+    });
+    window.URL.revokeObjectURL = vi.fn((url: string) => {
+      revoked.add(url);
+    });
+
+    const onCropComplete = vi.fn().mockResolvedValue(undefined);
+
+    render(
+      <StrictMode>
+        <AvatarCropModal
+          open={true}
+          imageFile={fakeFile}
+          onClose={vi.fn()}
+          onCropComplete={onCropComplete}
+        />
+      </StrictMode>,
+    );
+
+    const img = screen.getByAltText("Xem trước ảnh cắt") as HTMLImageElement;
+    expect(img.src).toBe("blob:http://localhost/avatar-2");
+    expect(revoked.has(img.src)).toBe(false);
+
+    Object.defineProperty(img, "naturalWidth", { value: 600 });
+    Object.defineProperty(img, "naturalHeight", { value: 600 });
+    fireEvent.load(img);
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Cắt & Lưu ảnh" }),
+    );
+
+    await waitFor(() => {
+      expect(onCropComplete).toHaveBeenCalledTimes(1);
+    });
+    expect(onCropComplete.mock.calls[0][0]).toBeInstanceOf(Blob);
   });
 });

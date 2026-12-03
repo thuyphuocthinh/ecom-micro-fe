@@ -1,6 +1,10 @@
+import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Button, Dropdown, TextField, Textarea } from "@ecom/ui";
+import { ApiError } from "@ecom/api";
+import { Button, Dropdown, ImageUploader, TextField, Textarea } from "@ecom/ui";
+import { toast } from "sonner";
+import { uploadService } from "@/services/upload.service.ts";
 import type { SupportTicketCategory, SupportTicketDetail } from "@/types";
 import { SUPPORT_CATEGORY_OPTIONS } from "../constants/support.constants.ts";
 import { useCreateSupportTicketMutation } from "../hooks/useSupportTickets.ts";
@@ -27,6 +31,7 @@ export function SupportTicketForm({
   onCreated,
 }: SupportTicketFormProps) {
   const createTicket = useCreateSupportTicketMutation();
+  const [attachments, setAttachments] = useState<string[]>([]);
 
   const {
     register,
@@ -58,8 +63,10 @@ export function SupportTicketForm({
         aiSessionId: aiSessionId ?? undefined,
         transcript:
           transcript && transcript.length > 0 ? transcript : undefined,
+        attachments: attachments.length > 0 ? attachments : undefined,
       });
       reset();
+      setAttachments([]);
       onCreated(ticket);
     } catch {
       // Backend error is intercepted by api.onError and displayed as toast
@@ -116,6 +123,31 @@ export function SupportTicketForm({
         maxLength={4000}
         error={errors.description?.message}
         {...register("description")}
+      />
+
+      <ImageUploader
+        urls={attachments}
+        disabled={isPending}
+        maxCount={5}
+        onChange={setAttachments}
+        onUpload={async (file) => {
+          const uploaded = await uploadService.uploadImage(
+            file,
+            "support-tickets",
+            { silent: true },
+          );
+          return uploaded.url;
+        }}
+        onLimitReached={(max) =>
+          toast.warning(`Tối đa ${max} ảnh đính kèm mỗi tin nhắn`)
+        }
+        extractErrorMessage={(err) =>
+          err instanceof ApiError
+            ? err.userMessage
+            : err instanceof Error
+              ? err.message
+              : "Không thể tải ảnh lên lúc này."
+        }
       />
 
       <div className="flex items-center justify-end gap-2 pt-1">

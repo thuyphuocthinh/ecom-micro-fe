@@ -1,7 +1,19 @@
+import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Button, Card, Icon, Spinner, Tag, Textarea } from "@ecom/ui";
+import { ApiError } from "@ecom/api";
+import {
+  Button,
+  Card,
+  Icon,
+  ImageAttachmentList,
+  ImageUploader,
+  Spinner,
+  Tag,
+  Textarea,
+} from "@ecom/ui";
+import { toast } from "sonner";
 import {
   replySupportTicketSchema,
   SUPPORT_CATEGORY_LABELS,
@@ -10,6 +22,7 @@ import {
   useReplySupportTicketMutation,
   type ReplySupportTicketFormData,
 } from "@/features/support";
+import { uploadService } from "@/services/upload.service.ts";
 import { formatDateTime } from "@/utils/format.ts";
 
 export function SupportTicketDetailPage() {
@@ -20,6 +33,7 @@ export function SupportTicketDetailPage() {
     isError,
   } = useMySupportTicketDetailQuery(id);
   const replyMutation = useReplySupportTicketMutation(id ?? "");
+  const [attachments, setAttachments] = useState<string[]>([]);
 
   const {
     register,
@@ -34,8 +48,12 @@ export function SupportTicketDetailPage() {
 
   const onSubmit = async (data: ReplySupportTicketFormData) => {
     try {
-      await replyMutation.mutateAsync(data.body);
+      await replyMutation.mutateAsync({
+        body: data.body,
+        attachments: attachments.length > 0 ? attachments : undefined,
+      });
       reset();
+      setAttachments([]);
     } catch {
       // Backend error is intercepted by api.onError and displayed as toast
     }
@@ -165,6 +183,10 @@ export function SupportTicketDetailPage() {
                     </div>
                     <div className="rounded-2xl rounded-tl-xs bg-white border border-line px-4 py-2.5 text-sm text-ink leading-relaxed shadow-2xs whitespace-pre-wrap">
                       {msg.body}
+                      <ImageAttachmentList
+                        urls={msg.attachments}
+                        className="mt-2 gap-1.5"
+                      />
                     </div>
                   </div>
                 </div>
@@ -179,6 +201,11 @@ export function SupportTicketDetailPage() {
                 </div>
                 <div className="max-w-[82%] rounded-2xl rounded-tr-xs bg-brand text-white px-4 py-2.5 text-sm leading-relaxed shadow-xs whitespace-pre-wrap">
                   {msg.body}
+                  <ImageAttachmentList
+                    urls={msg.attachments}
+                    className="mt-2 gap-1.5"
+                    imageClassName="border-white/25"
+                  />
                 </div>
               </div>
             );
@@ -205,6 +232,30 @@ export function SupportTicketDetailPage() {
             maxLength={4000}
             error={errors.body?.message}
             {...register("body")}
+          />
+          <ImageUploader
+            urls={attachments}
+            disabled={replyMutation.isPending || isSubmitting}
+            maxCount={5}
+            onChange={setAttachments}
+            onUpload={async (file) => {
+              const uploaded = await uploadService.uploadImage(
+                file,
+                "support-tickets",
+                { silent: true },
+              );
+              return uploaded.url;
+            }}
+            onLimitReached={(max) =>
+              toast.warning(`Tối đa ${max} ảnh đính kèm mỗi tin nhắn`)
+            }
+            extractErrorMessage={(err) =>
+              err instanceof ApiError
+                ? err.userMessage
+                : err instanceof Error
+                  ? err.message
+                  : "Không thể tải ảnh lên lúc này."
+            }
           />
           <div className="flex justify-end">
             <Button

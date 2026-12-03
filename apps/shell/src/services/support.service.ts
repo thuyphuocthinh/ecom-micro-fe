@@ -51,11 +51,16 @@ export const supportService = {
 
   replyTicket(
     id: string,
-    body: string,
+    payload: { body: string; attachments?: string[] },
   ): Promise<ApiResult<SupportTicketDetail>> {
     return api.post(SUPPORT_ROUTES.TICKET_MESSAGES, {
       params: { id },
-      body: { body },
+      body: {
+        body: payload.body,
+        ...(payload.attachments?.length
+          ? { attachments: payload.attachments }
+          : {}),
+      },
       idempotencyKey: createIdempotencyKey(),
     });
   },

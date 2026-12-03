@@ -1,7 +1,16 @@
-import { useRef, useState, type ChangeEvent } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Card, Button, TextField, Tag } from "@ecom/ui";
+import {
+  Button,
+  Card,
+  FileTrigger,
+  IMAGE_UPLOAD_ACCEPT,
+  ImageViewer,
+  Tag,
+  TextField,
+  validateImageFile,
+} from "@ecom/ui";
 import { toast } from "sonner";
 import { useAuth } from "@/features/auth";
 import { getUserDisplayName, getUserInitial } from "@/utils/user.ts";
@@ -12,15 +21,14 @@ import { useUploadAvatarMutation } from "@/features/profile/hooks/useUploadAvata
 import { useRemoveAvatarMutation } from "@/features/profile/hooks/useRemoveAvatarMutation.ts";
 import { AvatarCropModal } from "./AvatarCropModal.tsx";
 
-const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_RAW_SIZE_BYTES = 10 * 1024 * 1024; // 10MB
 
 export function ProfileInfoCard() {
   const { user } = useAuth();
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [cropFile, setCropFile] = useState<File | null>(null);
   const [isCropModalOpen, setIsCropModalOpen] = useState(false);
+  const [isAvatarPreviewOpen, setIsAvatarPreviewOpen] = useState(false);
 
   const updateProfileMutation = useUpdateProfileMutation();
   const uploadAvatarMutation = useUploadAvatarMutation();
@@ -48,19 +56,15 @@ export function ProfileInfoCard() {
     reset({ displayName: data.displayName });
   };
 
-  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  const handleSelectAvatarFiles = (files: File[]) => {
+    const file = files[0];
     if (!file) return;
 
-    if (!ALLOWED_TYPES.includes(file.type)) {
-      toast.error("Chỉ chấp nhận file ảnh định dạng JPEG, PNG hoặc WebP");
-      if (fileInputRef.current) fileInputRef.current.value = "";
-      return;
-    }
-
-    if (file.size > MAX_RAW_SIZE_BYTES) {
-      toast.error("Dung lượng ảnh tối đa 10 MB");
-      if (fileInputRef.current) fileInputRef.current.value = "";
+    const validationError = validateImageFile(file, {
+      maxBytes: MAX_RAW_SIZE_BYTES,
+    });
+    if (validationError) {
+      toast.error(validationError);
       return;
     }
 
@@ -73,7 +77,6 @@ export function ProfileInfoCard() {
       await uploadAvatarMutation.mutateAsync(blob);
       setIsCropModalOpen(false);
       setCropFile(null);
-      if (fileInputRef.current) fileInputRef.current.value = "";
     } catch {
       // Error is caught by api.onError / toast
     }
@@ -131,13 +134,20 @@ export function ProfileInfoCard() {
           {/* Avatar Section */}
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5 p-4 rounded-xl bg-canvas border border-line">
             {user?.avatarUrl ? (
-              <img
-                src={user.avatarUrl}
-                alt={displayName}
-                loading="lazy"
-                decoding="async"
-                className="size-20 rounded-full object-cover shrink-0 border-2 border-white shadow-sm"
-              />
+              <button
+                type="button"
+                onClick={() => setIsAvatarPreviewOpen(true)}
+                aria-label="Xem ảnh đại diện"
+                className="size-20 rounded-full overflow-hidden shrink-0 border-2 border-white shadow-sm cursor-zoom-in p-0 bg-transparent"
+              >
+                <img
+                  src={user.avatarUrl}
+                  alt={displayName}
+                  loading="lazy"
+                  decoding="async"
+                  className="size-full object-cover"
+                />
+              </button>
             ) : (
               <span
                 aria-hidden="true"
@@ -149,24 +159,25 @@ export function ProfileInfoCard() {
 
             <div className="flex flex-col gap-2 min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-3">
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  className="hidden"
-                  onChange={handleFileChange}
-                  aria-label="Tải lên ảnh đại diện mới"
-                />
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="md"
-                  onClick={() => fileInputRef.current?.click()}
+                <FileTrigger
+                  accept={IMAGE_UPLOAD_ACCEPT}
                   disabled={uploadAvatarMutation.isPending}
+                  ariaLabel="Tải lên ảnh đại diện mới"
+                  onSelectFiles={handleSelectAvatarFiles}
                 >
-                  <Icon name="camera" size={18} />
-                  <span>Chọn ảnh mới</span>
-                </Button>
+                  {(openPicker) => (
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="md"
+                      onClick={openPicker}
+                      disabled={uploadAvatarMutation.isPending}
+                    >
+                      <Icon name="camera" size={18} />
+                      <span>Chọn ảnh mới</span>
+                    </Button>
+                  )}
+                </FileTrigger>
 
                 {user?.avatarUrl && (
                   <Button
@@ -268,11 +279,20 @@ export function ProfileInfoCard() {
         onClose={() => {
           setIsCropModalOpen(false);
           setCropFile(null);
-          if (fileInputRef.current) fileInputRef.current.value = "";
         }}
         onCropComplete={handleCropComplete}
         isUploading={uploadAvatarMutation.isPending}
       />
+
+      {user?.avatarUrl && (
+        <ImageViewer
+          images={[{ src: user.avatarUrl, alt: displayName }]}
+          open={isAvatarPreviewOpen}
+          index={0}
+          onIndexChange={() => {}}
+          onClose={() => setIsAvatarPreviewOpen(false)}
+        />
+      )}
     </>
   );
 }
