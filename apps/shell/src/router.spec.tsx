@@ -19,6 +19,9 @@ describe("router configuration", () => {
     expect(storePaths).toContain("/checkout");
     expect(storePaths).toContain("/checkout/payment");
     expect(storePaths).toContain("/checkout/success");
+    expect(storePaths).toContain("/policies/returns");
+    expect(storePaths).toContain("/policies/payments");
+    expect(storePaths).toContain("/contact");
     expect(storePaths).toContain("*");
 
     const accountRoute = storeRoute?.children?.find(

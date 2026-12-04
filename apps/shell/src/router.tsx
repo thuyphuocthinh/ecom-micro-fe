@@ -58,6 +58,21 @@ const VouchersPage = lazy(() =>
     default: m.VouchersPage,
   })),
 );
+const ReturnsPolicyPage = lazy(() =>
+  import("@/pages/ReturnsPolicyPage.tsx").then((m) => ({
+    default: m.ReturnsPolicyPage,
+  })),
+);
+const PaymentMethodsPage = lazy(() =>
+  import("@/pages/PaymentMethodsPage.tsx").then((m) => ({
+    default: m.PaymentMethodsPage,
+  })),
+);
+const ContactPage = lazy(() =>
+  import("@/pages/ContactPage.tsx").then((m) => ({
+    default: m.ContactPage,
+  })),
+);
 const NotFoundPage = lazy(() =>
   import("@/pages/NotFoundPage.tsx").then((m) => ({ default: m.NotFoundPage })),
 );
@@ -149,6 +164,18 @@ export const router = createBrowserRouter([
       {
         path: "/products",
         element: <Navigate to="/search" replace />,
+      },
+      {
+        path: "/policies/returns",
+        element: <ReturnsPolicyPage />,
+      },
+      {
+        path: "/policies/payments",
+        element: <PaymentMethodsPage />,
+      },
+      {
+        path: "/contact",
+        element: <ContactPage />,
       },
       {
         path: "/account/orders/:id",

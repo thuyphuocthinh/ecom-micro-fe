@@ -1,11 +1,18 @@
 import { useEffect, useState } from "react";
 import { Button, Icon, Tooltip } from "@ecom/ui";
+import { AI_ASSISTANT_OPEN_EVENT } from "../events.ts";
 import { useAiAssistantChat } from "../hooks/useAiAssistantChat.ts";
 import { AiChatPanel } from "./AiChatPanel.tsx";
 
 export function AiAssistantWidget() {
   const [isOpen, setIsOpen] = useState(false);
   const chat = useAiAssistantChat();
+
+  useEffect(() => {
+    const onOpen = () => setIsOpen(true);
+    window.addEventListener(AI_ASSISTANT_OPEN_EVENT, onOpen);
+    return () => window.removeEventListener(AI_ASSISTANT_OPEN_EVENT, onOpen);
+  }, []);
 
   useEffect(() => {
     if (!isOpen) return;

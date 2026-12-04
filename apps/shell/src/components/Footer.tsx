@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { STORE_INFO, STORE_ROUTES } from "@/constants/store-info.ts";
 
 export function Footer() {
   return (
@@ -6,7 +7,7 @@ export function Footer() {
       <div className="max-w-[1280px] mx-auto px-4 sm:px-10 py-14 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10">
         <div className="flex flex-col gap-3.5">
           <Link
-            to="/"
+            to={STORE_ROUTES.HOME}
             translate="no"
             aria-label="Ecom, về trang chủ"
             className="font-head font-bold text-3xl tracking-tight text-white inline-flex items-center min-h-11"
@@ -23,19 +24,19 @@ export function Footer() {
             Mua sắm
           </h2>
           <Link
-            to="/search"
+            to={STORE_ROUTES.SEARCH}
             className="inline-flex items-center min-h-9 text-[#c9d0dc] hover:text-white text-[14.5px] transition-colors"
           >
             Tất cả sản phẩm
           </Link>
           <Link
-            to="/search?sale=true"
+            to={STORE_ROUTES.SALE_PRODUCTS}
             className="inline-flex items-center min-h-9 text-[#c9d0dc] hover:text-white text-[14.5px] transition-colors"
           >
             Đang giảm giá
           </Link>
           <Link
-            to="/cart"
+            to={STORE_ROUTES.CART}
             className="inline-flex items-center min-h-9 text-[#c9d0dc] hover:text-white text-[14.5px] transition-colors"
           >
             Giỏ hàng
@@ -47,19 +48,19 @@ export function Footer() {
             Hỗ trợ
           </h2>
           <Link
-            to="/account/orders"
+            to={STORE_ROUTES.ORDERS}
             className="inline-flex items-center min-h-9 text-[#c9d0dc] hover:text-white text-[14.5px] transition-colors"
           >
             Theo dõi đơn hàng
           </Link>
           <Link
-            to="/"
+            to={STORE_ROUTES.RETURNS_POLICY}
             className="inline-flex items-center min-h-9 text-[#c9d0dc] hover:text-white text-[14.5px] transition-colors"
           >
             Chính sách đổi trả
           </Link>
           <Link
-            to="/"
+            to={STORE_ROUTES.PAYMENT_METHODS}
             className="inline-flex items-center min-h-9 text-[#c9d0dc] hover:text-white text-[14.5px] transition-colors"
           >
             Phương thức thanh toán
@@ -70,9 +71,33 @@ export function Footer() {
           <h2 className="text-base font-bold text-white mb-2 tracking-normal">
             Liên hệ
           </h2>
-          <p className="text-[#c9d0dc] text-[14.5px]">[Hotline của cửa hàng]</p>
-          <p className="text-[#c9d0dc] text-[14.5px]">[Email hỗ trợ]</p>
-          <p className="text-[#c9d0dc] text-[14.5px]">[Giờ làm việc]</p>
+          <p className="text-[#c9d0dc] text-[14.5px] m-0">
+            Hotline:{" "}
+            <a
+              href={STORE_INFO.hotlineHref}
+              className="text-white hover:underline font-medium"
+            >
+              {STORE_INFO.hotlineDisplay}
+            </a>
+          </p>
+          <p className="text-[#c9d0dc] text-[14.5px] m-0">
+            Email:{" "}
+            <a
+              href={STORE_INFO.supportEmailHref}
+              className="text-white hover:underline font-medium"
+            >
+              {STORE_INFO.supportEmail}
+            </a>
+          </p>
+          <p className="text-[#c9d0dc] text-[14.5px] m-0">
+            {STORE_INFO.workingHours}
+          </p>
+          <Link
+            to={STORE_ROUTES.CONTACT}
+            className="inline-flex items-center min-h-9 text-[#7d9bff] hover:text-white text-[14.5px] font-medium transition-colors mt-0.5"
+          >
+            Trung tâm liên hệ & Hỗ trợ →
+          </Link>
         </div>
       </div>
 

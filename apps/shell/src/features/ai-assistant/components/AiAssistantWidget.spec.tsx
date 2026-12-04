@@ -128,4 +128,22 @@ describe("AiAssistantWidget (AC-1, AC-2, AC-4)", () => {
       screen.getByText(AI_STARTER_OPTIONS.CUSTOMER[0].label),
     ).toBeInTheDocument();
   });
+
+  it("opens overlay dialog when openAiAssistant custom event is dispatched", async () => {
+    const { openAiAssistant } = await import("../events.ts");
+    const { act } = await import("@testing-library/react");
+    renderWidget(false);
+
+    expect(
+      screen.queryByRole("region", { name: "Hộp thoại Trợ lý mua sắm Ecom" }),
+    ).not.toBeInTheDocument();
+
+    act(() => {
+      openAiAssistant();
+    });
+
+    expect(
+      screen.getByRole("region", { name: "Hộp thoại Trợ lý mua sắm Ecom" }),
+    ).toBeInTheDocument();
+  });
 });
