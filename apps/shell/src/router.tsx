@@ -53,6 +53,11 @@ const SupportTicketDetailPage = lazy(() =>
     default: m.SupportTicketDetailPage,
   })),
 );
+const VouchersPage = lazy(() =>
+  import("@/pages/VouchersPage.tsx").then((m) => ({
+    default: m.VouchersPage,
+  })),
+);
 const NotFoundPage = lazy(() =>
   import("@/pages/NotFoundPage.tsx").then((m) => ({ default: m.NotFoundPage })),
 );
@@ -172,6 +177,10 @@ export const router = createBrowserRouter([
           {
             path: "orders",
             element: <OrdersPage />,
+          },
+          {
+            path: "vouchers",
+            element: <VouchersPage />,
           },
           {
             path: "support",

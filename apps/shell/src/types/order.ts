@@ -9,6 +9,15 @@ export type OrderStatus =
 
 export type PaymentMethod = "ONLINE" | "COD";
 
+export type OrderPaymentStatus =
+  | "COD_UNPAID"
+  | "COD_PAID"
+  | "NOT_REQUIRED"
+  | "UNPAID"
+  | "PAID"
+  | "REFUND_PENDING"
+  | "REFUNDED";
+
 export interface OrderSummaryItem {
   productName: string;
   thumbnail: string | null;
@@ -19,6 +28,7 @@ export interface OrderSummary {
   id: string;
   status: OrderStatus;
   paymentMethod: PaymentMethod;
+  paymentStatus: OrderPaymentStatus;
   total: number;
   itemCount: number;
   items: OrderSummaryItem[];
@@ -62,7 +72,16 @@ export interface OrderTimeline {
 export interface OrderPaymentAttempt {
   id?: string;
   attemptNumber?: number;
-  status: "SUCCESS" | "FAILED" | "PENDING" | "REFUNDED";
+  status:
+    | "INITIATED"
+    | "SUCCEEDED"
+    | "FAILED"
+    | "EXPIRED"
+    | "REFUND_PENDING"
+    | "REFUNDED"
+    | "SUCCESS"
+    | "PENDING";
+  amount?: number;
   createdAt?: string;
 }
 
@@ -70,6 +89,7 @@ export interface OrderDetail {
   id: string;
   status: OrderStatus;
   paymentMethod: PaymentMethod;
+  paymentStatus: OrderPaymentStatus;
   subtotal?: number;
   discountAmount?: number;
   voucherCode?: string | null;

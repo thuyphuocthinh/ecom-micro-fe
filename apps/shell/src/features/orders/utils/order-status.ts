@@ -1,4 +1,9 @@
-import type { OrderStatus, OrderTabKey, OrderRangeKey } from "@/types";
+import type {
+  OrderPaymentStatus,
+  OrderRangeKey,
+  OrderStatus,
+  OrderTabKey,
+} from "@/types";
 
 export interface OrderStatusMeta {
   label: string;
@@ -75,6 +80,48 @@ export function isOrderRebuyable(status: OrderStatus): boolean {
 
 export function isOrderPayable(status: OrderStatus): boolean {
   return status === "PENDING" || status === "PAYMENT_PROCESSING";
+}
+
+export const ORDER_PAYMENT_STATUS_META: Record<
+  OrderPaymentStatus,
+  { label: string; tone: OrderStatusMeta["tone"] }
+> = {
+  COD_UNPAID: { label: "Thanh toán khi nhận", tone: "warn" },
+  COD_PAID: { label: "Đã thu tiền", tone: "ok" },
+  NOT_REQUIRED: { label: "Không thu tiền", tone: "default" },
+  UNPAID: { label: "Chờ thanh toán", tone: "warn" },
+  PAID: { label: "Đã thanh toán", tone: "ok" },
+  REFUND_PENDING: { label: "Đang hoàn tiền", tone: "warn" },
+  REFUNDED: { label: "Đã hoàn tiền", tone: "default" },
+};
+
+export const CANCELLED_LIST_NOTE: Record<OrderPaymentStatus, string> = {
+  COD_UNPAID: "Đơn hàng đã được huỷ.",
+  COD_PAID: "Đơn hàng đã được huỷ.",
+  NOT_REQUIRED: "Đơn hàng đã được huỷ.",
+  UNPAID: "Đơn hàng đã được huỷ.",
+  PAID: "Đơn hàng đã được huỷ. Tiền sẽ được hoàn lại tự động.",
+  REFUND_PENDING: "Đơn hàng đã được huỷ. Tiền đang được hoàn lại tự động.",
+  REFUNDED: "Đơn hàng đã được huỷ. Tiền đã được hoàn lại.",
+};
+
+export function getCancelledBannerMessage(
+  orderStatus: OrderStatus,
+  paymentStatus: OrderPaymentStatus,
+  formattedTotal: string,
+): string {
+  if (orderStatus === "EXPIRED") {
+    return "Đơn hàng đã hết thời gian thanh toán và hàng đã trả về kho.";
+  }
+  switch (paymentStatus) {
+    case "REFUNDED":
+      return `Hàng đã trả về kho. Số tiền ${formattedTotal} đã được hoàn lại tự động.`;
+    case "REFUND_PENDING":
+    case "PAID":
+      return `Hàng đã trả về kho. Số tiền ${formattedTotal} sẽ được hoàn lại tự động, thường trong vài phút. Bạn không cần làm gì thêm.`;
+    default:
+      return "Đơn hàng đã được huỷ và hàng đã trả về kho.";
+  }
 }
 
 export function mapTabToStatusParam(tab: OrderTabKey): string | undefined {

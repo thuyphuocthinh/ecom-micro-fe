@@ -77,4 +77,12 @@ export const queryKeys = {
     detail: (id: string | undefined) =>
       [...queryKeys.support.all, "detail", id] as const,
   },
+  notifications: {
+    all: ["notifications"] as const,
+    lists: () => [...queryKeys.notifications.all, "list"] as const,
+    list: (filters: Record<string, unknown> | object = {}) =>
+      [...queryKeys.notifications.lists(), filters] as const,
+    unreadCount: () =>
+      [...queryKeys.notifications.all, "unread-count"] as const,
+  },
 } as const;

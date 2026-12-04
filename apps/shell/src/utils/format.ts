@@ -62,3 +62,28 @@ export function formatRelativeDateTime(iso: string, now = new Date()): string {
     month: "2-digit",
   });
 }
+
+/**
+ * Formats an ISO timestamp for notifications:
+ * `"Vừa xong"`, `"N phút trước"`, `"N giờ trước"` today, `"Hôm qua"`, or `dd/MM`.
+ */
+export function formatRelativeNotificationTime(
+  iso: string,
+  now = new Date(),
+): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+
+  const diffMinutes = Math.floor(
+    Math.max(0, now.getTime() - date.getTime()) / 60_000,
+  );
+  if (diffMinutes < 1) return "Vừa xong";
+  if (diffMinutes < 60) return `${diffMinutes} phút trước`;
+
+  const diffHours = Math.floor(diffMinutes / 60);
+  if (diffHours < 24 && isSameCalendarDay(date, now)) {
+    return `${diffHours} giờ trước`;
+  }
+
+  return formatRelativeDateTime(iso, now);
+}

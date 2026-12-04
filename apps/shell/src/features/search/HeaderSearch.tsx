@@ -30,7 +30,7 @@ export const HeaderSearch = memo(function HeaderSearch() {
     <form
       role="search"
       onSubmit={handleSearch}
-      className="flex-1 max-w-[500px] min-w-[240px] flex gap-2 order-last md:order-none w-full md:w-auto"
+      className="order-last basis-full md:order-none md:basis-auto md:flex-1 md:max-w-[500px] min-w-0 flex gap-2"
     >
       <div ref={searchContainerRef} className="relative flex-1 flex">
         <SearchInput

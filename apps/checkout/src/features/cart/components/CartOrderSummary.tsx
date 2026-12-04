@@ -104,13 +104,6 @@ export function CartOrderSummary({
           </div>
         )}
 
-        <div className="flex justify-between items-baseline gap-4">
-          <dt className="text-ink-2 text-[15px]">Vận chuyển</dt>
-          <dd className="tnum m-0 font-semibold text-ink text-[15px]">
-            Miễn phí
-          </dd>
-        </div>
-
         <div className="flex justify-between items-baseline gap-4 border-t border-line pt-3.5 mt-1">
           <dt className="font-bold text-[17px] text-ink">Tổng cộng</dt>
           <dd

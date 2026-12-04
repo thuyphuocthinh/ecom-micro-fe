@@ -12,6 +12,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
+  "dependencies": {
+    "@ecom/types": "workspace:*"
+  },
   "devDependencies": {
     "@types/node": "^24.13.6",
     "openapi-typescript": "^7.9.1",

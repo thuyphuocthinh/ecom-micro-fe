@@ -39,13 +39,14 @@ function renderSummary(
 }
 
 describe("CartOrderSummary", () => {
-  it("renders subtotal, shipping free, total, and checkout link", () => {
+  it("renders subtotal, total, and checkout link without showing shipping fee before checkout", () => {
     renderSummary();
 
     expect(screen.getByText("Tóm tắt đơn hàng")).toBeInTheDocument();
     expect(screen.getByText("Tạm tính")).toBeInTheDocument();
     expect(screen.getAllByText("1.000.000 ₫")).toHaveLength(2);
-    expect(screen.getByText("Miễn phí")).toBeInTheDocument();
+    expect(screen.queryByText("Vận chuyển")).not.toBeInTheDocument();
+    expect(screen.queryByText("Miễn phí")).not.toBeInTheDocument();
     expect(screen.getByText("Tổng cộng")).toBeInTheDocument();
 
     const checkoutBtn = screen.getByRole("link", {

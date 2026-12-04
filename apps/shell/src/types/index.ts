@@ -6,3 +6,5 @@ export * from "./address.ts";
 export * from "./location.ts";
 export * from "./order.ts";
 export * from "./support.ts";
+export * from "./notification.ts";
+export * from "./voucher.ts";

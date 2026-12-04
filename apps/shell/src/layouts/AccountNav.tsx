@@ -18,6 +18,7 @@ export function AccountNav({ className }: AccountNavProps) {
   const isProfile = location.pathname.startsWith("/account/profile");
   const isOrders = location.pathname.startsWith("/account/orders");
   const isAddresses = location.pathname.startsWith("/account/addresses");
+  const isVouchers = location.pathname.startsWith("/account/vouchers");
   const isSupport = location.pathname.startsWith("/account/support");
 
   return (
@@ -77,6 +78,19 @@ export function AccountNav({ className }: AccountNavProps) {
         >
           <Icon name="addresses" size={20} className="shrink-0" />
           <span>Sổ địa chỉ</span>
+        </Link>
+
+        <Link
+          to="/account/vouchers"
+          aria-current={isVouchers ? "page" : undefined}
+          className={`flex items-center gap-3 min-h-[46px] px-3.5 rounded-control font-medium text-[15px] transition-colors ${
+            isVouchers
+              ? "bg-brand-tint text-brand-dark font-bold"
+              : "text-ink-2 hover:bg-canvas hover:text-ink"
+          }`}
+        >
+          <Icon name="tag" size={20} className="shrink-0" />
+          <span>Kho voucher</span>
         </Link>
 
         <Link

@@ -3,6 +3,7 @@ import { Button, Card, Image, Tag } from "@ecom/ui";
 import { Icon } from "@/components/common/Icon.tsx";
 import type { OrderSummary } from "@/types";
 import {
+  CANCELLED_LIST_NOTE,
   getOrderStatusMeta,
   isOrderCancellable,
   isOrderPayable,
@@ -106,7 +107,7 @@ export function OrderCard({ order, onCancel }: OrderCardProps) {
 
           {order.status === "CANCELLED" && (
             <p className="text-sm text-muted mt-0.5">
-              Đã huỷ theo yêu cầu của bạn. Tiền đã hoàn lại.
+              {CANCELLED_LIST_NOTE[order.paymentStatus]}
             </p>
           )}
 

@@ -9,6 +9,7 @@ const mockOrder: OrderSummary = {
   id: "3fa85f64-0000-0000-0000-000000000000",
   status: "CONFIRMED",
   paymentMethod: "ONLINE",
+  paymentStatus: "PAID",
   total: 4929000,
   itemCount: 3,
   items: [

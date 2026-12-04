@@ -152,9 +152,14 @@ export function OrdersPage() {
 
   const handleConfirmCancel = async (orderId: string) => {
     try {
+      const willRefund = cancelTarget?.paymentStatus === "PAID";
       await cancelMutation.mutateAsync(orderId);
       setCancelTarget(null);
-      toast.success("Đã huỷ đơn. Hàng được trả về kho và tiền sẽ hoàn lại.");
+      toast.success(
+        willRefund
+          ? "Đã huỷ đơn thành công. Hàng được trả về kho và tiền sẽ hoàn lại."
+          : "Đã huỷ đơn thành công. Hàng đã được trả về kho.",
+      );
     } catch {
       // Handled by api.onError toast
     }
@@ -256,6 +261,7 @@ export function OrdersPage() {
         isOpen={Boolean(cancelTarget)}
         orderId={cancelTarget?.id ?? null}
         isPending={cancelMutation.isPending}
+        shouldRefund={cancelTarget?.paymentStatus === "PAID"}
         onClose={handleCloseCancelModal}
         onConfirm={handleConfirmCancel}
       />

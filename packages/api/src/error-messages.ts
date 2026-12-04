@@ -137,6 +137,14 @@ export const MESSAGES: Record<string, string> = {
   "SUP-004": "Không thể chuyển sang trạng thái này.",
   "SUP-005": "Phiếu hỗ trợ đã được nhân viên khác tiếp nhận.",
   "SUP-006": "Phiếu hỗ trợ vừa được cập nhật. Hãy tải lại trang rồi thử lại.",
+
+  // Notifications
+  "NTF-000": "Dữ liệu thông báo chưa hợp lệ.",
+  "NTF-001": "Thông báo này không còn tồn tại.",
+  "NTF-002":
+    "Không thể gửi thông báo cho voucher đang tạm ngưng hoặc đã hết hạn.",
+  "NTF-003":
+    "Thông báo cho voucher này vừa được gửi gần đây. Hãy chờ ít phút trước khi gửi lại.",
 };
 
 /** Why a voucher cannot be used now (VOU-002), as `errors.reason` says. */

@@ -1,3 +1,11 @@
+import type {
+  MarkAllNotificationsReadResponse,
+  MarkNotificationReadResponse,
+  NotificationCategory,
+  NotificationItem,
+  NotificationUnreadCountResponse,
+} from "@ecom/types";
+
 export type SupportTicketCategoryDto =
   "ORDER_ISSUE" | "RETURN_REFUND" | "PAYMENT" | "PRODUCT_INQUIRY" | "OTHER";
 
@@ -293,6 +301,70 @@ export interface StorefrontPaths {
         201: {
           content: {
             "application/json": AiUploadedImageDto;
+          };
+        };
+      };
+    };
+  };
+
+  // ── Notifications ──────────────────────────────────────────────────────
+  "/api/v1/notifications": {
+    get: {
+      parameters: {
+        query?: {
+          cursor?: string;
+          limit?: number;
+          category?: NotificationCategory;
+          unreadOnly?: boolean;
+        };
+      };
+      responses: {
+        200: {
+          content: {
+            "application/json": NotificationItem[];
+          };
+        };
+      };
+    };
+  };
+
+  "/api/v1/notifications/unread-count": {
+    get: {
+      responses: {
+        200: {
+          content: {
+            "application/json": NotificationUnreadCountResponse;
+          };
+        };
+      };
+    };
+  };
+
+  "/api/v1/notifications/{id}/read": {
+    parameters: { path: { id: string } };
+    patch: {
+      parameters: { path: { id: string } };
+      responses: {
+        200: {
+          content: {
+            "application/json": MarkNotificationReadResponse;
+          };
+        };
+      };
+    };
+  };
+
+  "/api/v1/notifications/read-all": {
+    post: {
+      requestBody: {
+        content: {
+          "application/json": { category?: NotificationCategory };
+        };
+      };
+      responses: {
+        200: {
+          content: {
+            "application/json": MarkAllNotificationsReadResponse;
           };
         };
       };

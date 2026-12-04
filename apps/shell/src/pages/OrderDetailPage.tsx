@@ -15,6 +15,7 @@ import {
   useCancelOrderMutation,
 } from "@/features/orders/hooks";
 import {
+  getCancelledBannerMessage,
   getOrderStatusMeta,
   isOrderCancellable,
 } from "@/features/orders/utils/order-status.ts";
@@ -40,7 +41,9 @@ export function OrderDetailPage() {
       await cancelMutation.mutateAsync(orderId);
       setIsCancelModalOpen(false);
       toast.success(
-        "Đã huỷ đơn thành công. Hàng được trả về kho và tiền sẽ hoàn lại.",
+        order?.paymentStatus === "PAID"
+          ? "Đã huỷ đơn thành công. Hàng được trả về kho và tiền sẽ hoàn lại."
+          : "Đã huỷ đơn thành công. Hàng đã được trả về kho.",
       );
     } catch {
       // Intercepted by api.onError
@@ -173,8 +176,11 @@ export function OrderDetailPage() {
               Đơn hàng đã được huỷ
             </h2>
             <p className="text-[15px] text-ink-2 max-w-[560px] leading-relaxed">
-              Hàng đã trả về kho. Số tiền {formattedTotal} được hoàn lại cho bạn
-              tự động, thường trong vài phút. Bạn không cần làm gì thêm.
+              {getCancelledBannerMessage(
+                order.status,
+                order.paymentStatus,
+                formattedTotal,
+              )}
             </p>
           </div>
         </section>
@@ -199,9 +205,9 @@ export function OrderDetailPage() {
           <OrderShippingCard address={order.shippingAddress} />
           <OrderPaymentCard
             paymentMethod={order.paymentMethod}
+            paymentStatus={order.paymentStatus}
             payments={order.payments}
             createdAt={order.createdAt}
-            isCancelled={isCancelled}
           />
         </div>
       </div>
@@ -211,6 +217,7 @@ export function OrderDetailPage() {
         isOpen={isCancelModalOpen}
         orderId={order.id}
         isPending={cancelMutation.isPending}
+        shouldRefund={order.paymentStatus === "PAID"}
         onClose={handleCloseCancel}
         onConfirm={handleConfirmCancel}
       />

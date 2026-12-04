@@ -246,6 +246,9 @@ importers:
       '@ecom/api':
         specifier: workspace:*
         version: link:../../packages/api
+      '@ecom/types':
+        specifier: workspace:*
+        version: link:../../packages/types
       '@ecom/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -333,6 +336,10 @@ importers:
         version: 5.0.4(@types/node@24.13.6)(jsdom@30.1.2)(vite@8.3.0(@types/node@24.13.6)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
   packages/api:
+    dependencies:
+      '@ecom/types':
+        specifier: workspace:*
+        version: link:../types
     devDependencies:
       '@types/node':
         specifier: ^24.13.6

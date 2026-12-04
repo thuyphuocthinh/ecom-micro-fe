@@ -23,6 +23,7 @@ const mockOrderDetail: OrderDetail = {
   id: "b27c91d0-0000-0000-0000-000000000001",
   status: "CONFIRMED",
   paymentMethod: "ONLINE",
+  paymentStatus: "PAID",
   subtotal: 4929000,
   shippingFee: 0,
   total: 4929000,
@@ -147,6 +148,7 @@ describe("OrderDetailPage", () => {
     const cancelledDetail: OrderDetail = {
       ...mockOrderDetail,
       status: "CANCELLED",
+      paymentStatus: "REFUNDED",
     };
     vi.spyOn(api, "get").mockResolvedValue(cancelledDetail as never);
 
@@ -154,6 +156,26 @@ describe("OrderDetailPage", () => {
 
     await waitFor(() => {
       expect(screen.getByText("Đơn hàng đã được huỷ")).toBeInTheDocument();
+    });
+  });
+
+  it("does not show refunded copy when a COD order is cancelled", async () => {
+    const codCancelled: OrderDetail = {
+      ...mockOrderDetail,
+      status: "CANCELLED",
+      paymentMethod: "COD",
+      paymentStatus: "NOT_REQUIRED",
+      payments: [],
+      timeline: {},
+    };
+    vi.spyOn(api, "get").mockResolvedValue(codCancelled as never);
+
+    renderOrderDetailPage();
+
+    await waitFor(() => {
+      expect(screen.getByText("Không thu tiền")).toBeInTheDocument();
+      expect(screen.queryByText("Đã hoàn tiền")).not.toBeInTheDocument();
+      expect(screen.queryByText(/hoàn lại/i)).not.toBeInTheDocument();
     });
   });
 

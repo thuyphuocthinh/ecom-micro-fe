@@ -15,6 +15,7 @@ import { Icon } from "@/components/common/Icon.tsx";
 import { CategoryNav } from "@/components/CategoryNav.tsx";
 import { prefetchOnIntent } from "@/libs/remote-loaders.ts";
 import { HeaderSearch } from "@/features/search/HeaderSearch.tsx";
+import { NotificationBell } from "@/features/notifications";
 
 interface CartButtonProps {
   cartCount: number;
@@ -84,6 +85,8 @@ export function Header() {
         >
           {/* Giỏ hàng to the LEFT */}
           <CartButton cartCount={cartCount} />
+
+          {status === "signedIn" && <NotificationBell />}
 
           {/* Account Section to the RIGHT */}
           {status === "checking" ? (
