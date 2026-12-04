@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -34,6 +34,14 @@ export function SupportTicketDetailPage() {
   } = useMySupportTicketDetailQuery(id);
   const replyMutation = useReplySupportTicketMutation(id ?? "");
   const [attachments, setAttachments] = useState<string[]>([]);
+  const messagesContainerRef = useRef<HTMLDivElement>(null);
+  const messageCount = ticket?.messages.length ?? 0;
+
+  useEffect(() => {
+    const el = messagesContainerRef.current;
+    if (!el || messageCount === 0) return;
+    el.scrollTop = el.scrollHeight;
+  }, [ticket?.id, messageCount]);
 
   const {
     register,
@@ -160,7 +168,13 @@ export function SupportTicketDetailPage() {
           <span>Lịch sử trao đổi ({ticket.messages.length})</span>
         </div>
 
-        <div className="rounded-card border border-line bg-canvas p-4 space-y-4">
+        <div
+          ref={messagesContainerRef}
+          role="log"
+          aria-label="Lịch sử trao đổi"
+          tabIndex={0}
+          className="max-h-[min(460px,55dvh)] overflow-y-auto overscroll-contain rounded-card border border-line bg-canvas p-4 space-y-4"
+        >
           {ticket.messages.map((msg) => {
             const isStaff = msg.senderType === "STAFF";
             if (isStaff) {
@@ -181,7 +195,7 @@ export function SupportTicketDetailPage() {
                         {formatDateTime(msg.createdAt)}
                       </span>
                     </div>
-                    <div className="rounded-2xl rounded-tl-xs bg-white border border-line px-4 py-2.5 text-sm text-ink leading-relaxed shadow-2xs whitespace-pre-wrap">
+                    <div className="rounded-2xl rounded-tl-xs bg-white border border-line px-4 py-2.5 text-sm text-ink leading-relaxed shadow-2xs whitespace-pre-wrap break-words">
                       {msg.body}
                       <ImageAttachmentList
                         urls={msg.attachments}
@@ -199,7 +213,7 @@ export function SupportTicketDetailPage() {
                   <span>{formatDateTime(msg.createdAt)}</span>
                   <span className="font-semibold text-ink">Bạn</span>
                 </div>
-                <div className="max-w-[82%] rounded-2xl rounded-tr-xs bg-brand text-white px-4 py-2.5 text-sm leading-relaxed shadow-xs whitespace-pre-wrap">
+                <div className="max-w-[82%] rounded-2xl rounded-tr-xs bg-brand text-white px-4 py-2.5 text-sm leading-relaxed shadow-xs whitespace-pre-wrap break-words">
                   {msg.body}
                   <ImageAttachmentList
                     urls={msg.attachments}

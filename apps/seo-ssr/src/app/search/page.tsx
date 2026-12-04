@@ -41,14 +41,30 @@ function formatVnd(amount: number): string {
 }
 
 export default async function SearchPage({ searchParams }: SearchPageProps) {
-  const { search = "", page = "1", sort = "newest" } = await searchParams;
+  const {
+    search = "",
+    page = "1",
+    sort = "newest",
+    minPrice,
+    maxPrice,
+  } = await searchParams;
   const currentPage = Math.max(1, parseInt(page, 10) || 1);
+  const parsedMin = minPrice !== undefined ? Number(minPrice) : undefined;
+  const parsedMax = maxPrice !== undefined ? Number(maxPrice) : undefined;
 
   const { data: products, meta } = await fetchPublishedProducts({
     search: search.trim() || undefined,
     page: currentPage,
     limit: 16,
     sort,
+    minPrice:
+      parsedMin !== undefined && Number.isFinite(parsedMin) && parsedMin >= 0
+        ? parsedMin
+        : undefined,
+    maxPrice:
+      parsedMax !== undefined && Number.isFinite(parsedMax) && parsedMax >= 0
+        ? parsedMax
+        : undefined,
   });
 
   return (

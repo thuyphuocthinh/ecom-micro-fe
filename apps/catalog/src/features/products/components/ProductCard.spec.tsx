@@ -64,6 +64,28 @@ describe("ProductCard (AC-2)", () => {
     expect(screen.getByText(/1\.600\.000/)).toBeInTheDocument(); // original strike-through price
   });
 
+  it("renders strike-through price from backend compareAtPrice when originalPrice is omitted", () => {
+    const apiProduct: Product = {
+      ...mockProduct,
+      minPrice: 22990000,
+      onSale: true,
+      discountPercent: 18,
+      skus: [
+        {
+          id: "sku-api-1",
+          price: 22990000,
+          compareAtPrice: 27990000,
+          inStock: true,
+        },
+      ],
+    };
+
+    renderCard({ product: apiProduct });
+
+    expect(screen.getByText(/22\.990\.000/)).toBeInTheDocument();
+    expect(screen.getByText(/27\.990\.000/)).toBeInTheDocument();
+  });
+
   it("handles out of stock state properly", () => {
     const outOfStockProduct: Product = {
       ...mockProduct,

@@ -134,9 +134,9 @@ export async function fetchPublishedProducts(
       url.searchParams.set("categoryId", params.categoryId);
     if (params.search) url.searchParams.set("search", params.search);
     if (params.sort) url.searchParams.set("sort", params.sort);
-    if (params.minPrice)
+    if (params.minPrice !== undefined)
       url.searchParams.set("minPrice", String(params.minPrice));
-    if (params.maxPrice)
+    if (params.maxPrice !== undefined)
       url.searchParams.set("maxPrice", String(params.maxPrice));
 
     const res = await fetch(url.toString(), { next: { revalidate: 60 } });

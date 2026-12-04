@@ -20,6 +20,7 @@ vi.mock("@/services/product.service.ts", () => ({
 vi.mock("@/services/category.service.ts", () => ({
   categoryService: {
     getCategories: vi.fn(),
+    getCategoryById: vi.fn(),
   },
 }));
 
@@ -124,6 +125,9 @@ describe("SearchPage Integration (AC-1 to AC-9)", () => {
 
     vi.mocked(categoryService.getCategories).mockResolvedValue({
       data: mockCategories,
+    });
+    vi.mocked(categoryService.getCategoryById).mockResolvedValue({
+      data: null as unknown as Category,
     });
     vi.mocked(productService.getProductFacets).mockResolvedValue(mockFacets);
     vi.mocked(productService.getProducts).mockResolvedValue({
@@ -396,6 +400,89 @@ describe("SearchPage Integration (AC-1 to AC-9)", () => {
     window.removeEventListener("cart:add", cartAddSpy);
     window.removeEventListener("cart:changed", cartChangedSpy);
   });
+
+  it("drops sort=relevance when removing query chip so backend does not return CAT-017", async () => {
+    const user = userEvent.setup();
+    renderSearchPage("/search?q=iphone&sort=relevance");
+
+    await waitFor(() => {
+      expect(screen.getByText("iPhone 15 Pro Max")).toBeInTheDocument();
+    });
+
+    const removeQueryBtn = screen.getByRole("button", {
+      name: "Bỏ lọc Từ khoá: iphone",
+    });
+    await user.click(removeQueryBtn);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("location-search")).toHaveTextContent("");
+    });
+    expect(screen.getByTestId("location-search")).not.toHaveTextContent(
+      "sort=relevance",
+    );
+  });
+
+  it("resolves child category detail, uses product.categoryName fallback, and shows cursor estimate when hasMore is true", async () => {
+    const childCat: Category = {
+      id: "cat-child-phones",
+      name: "Điện thoại flagship",
+      slug: "dien-thoai-flagship",
+      parentId: "cat-phones",
+    };
+    vi.mocked(categoryService.getCategoryById).mockResolvedValueOnce({
+      data: childCat,
+    });
+    vi.mocked(productService.getProducts).mockResolvedValueOnce({
+      data: [
+        {
+          ...mockProducts[0],
+          categoryId: "cat-child-phones",
+          categoryName: "Điện thoại flagship",
+        },
+      ],
+      meta: {
+        hasMore: true,
+        nextCursor: "next-1",
+      },
+      replayed: false,
+    });
+
+    renderSearchPage("/search?category=cat-child-phones");
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("heading", { level: 1, name: "Điện thoại flagship" }),
+      ).toBeInTheDocument();
+    });
+
+    expect(categoryService.getCategoryById).toHaveBeenCalledTimes(1);
+    expect(categoryService.getCategoryById).toHaveBeenCalledWith(
+      "cat-child-phones",
+    );
+    expect(screen.getByText("1+ sản phẩm sau khi lọc")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Bỏ lọc Điện thoại flagship" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getAllByText("Điện thoại flagship").length,
+    ).toBeGreaterThanOrEqual(2); // H1 + chip + card category label
+  });
+
+  it("resolves root category param by case-insensitive name without calling getCategoryById", async () => {
+    renderSearchPage("/search?category=laptop");
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("heading", { level: 1, name: "Laptop" }),
+      ).toBeInTheDocument();
+    });
+
+    expect(categoryService.getCategoryById).not.toHaveBeenCalled();
+    expect(productService.getProducts).toHaveBeenCalledWith(
+      expect.objectContaining({ categoryId: "cat-laptops" }),
+      expect.any(Object),
+    );
+  });
 });
 
 describe("SearchPage add to cart is busy while it runs", () => {
@@ -403,6 +490,9 @@ describe("SearchPage add to cart is busy while it runs", () => {
     vi.clearAllMocks();
     vi.mocked(categoryService.getCategories).mockResolvedValue({
       data: mockCategories,
+    });
+    vi.mocked(categoryService.getCategoryById).mockResolvedValue({
+      data: null as unknown as Category,
     });
     vi.mocked(productService.getProductFacets).mockResolvedValue(mockFacets);
     vi.mocked(productService.getProducts).mockResolvedValue({

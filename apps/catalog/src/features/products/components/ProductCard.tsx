@@ -30,9 +30,9 @@ function ProductCardComponent({
   );
   const discountBadge = formatDiscountBadge(product.discountPercent);
 
-  // Original price for strikethrough if on sale
+  // Original price for strikethrough if on sale (backend sends compareAtPrice)
   const maxOriginalPrice = product.skus?.reduce(
-    (max, sku) => Math.max(max, sku.originalPrice ?? 0),
+    (max, sku) => Math.max(max, sku.compareAtPrice ?? sku.originalPrice ?? 0),
     0,
   );
 

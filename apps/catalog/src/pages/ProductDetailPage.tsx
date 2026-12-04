@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect } from "react";
 import { useParams, Link, useNavigate } from "react-router";
 import { toast } from "sonner";
-import { useCategoriesQuery } from "@/features/products/hooks/useCategoriesQuery.ts";
+import { useResolvedCategory } from "@/features/products/hooks/useCategoriesQuery.ts";
 import { useProductDetailQuery } from "@/features/products/hooks/useProductDetailQuery.ts";
 import { useRelatedProductsQuery } from "@/features/products/hooks/useRelatedProductsQuery.ts";
 import {
@@ -28,7 +28,9 @@ export function ProductDetailPage() {
 
   // Queries
   const { data: product, isLoading, isError } = useProductDetailQuery(id);
-  const { data: categories } = useCategoriesQuery();
+  const { activeCategoryName } = useResolvedCategory(product?.categoryId, {
+    skipDetailLookup: Boolean(product?.categoryName),
+  });
   const { data: relatedProducts } = useRelatedProductsQuery(
     product?.categoryId,
     product?.id,
@@ -69,13 +71,6 @@ export function ProductDetailPage() {
     }
     return defaultSku;
   }, [product, selectedSkuIdOverride, defaultSku]);
-
-  // Category lookup
-  const currentCategory = useMemo(() => {
-    const categoryId = product?.categoryId;
-    if (!categories || !categoryId) return undefined;
-    return categories.find((c) => c.id === categoryId);
-  }, [categories, product]);
 
   // Gallery images preparation
   const galleryImages: GalleryImage[] = useMemo(() => {
@@ -183,7 +178,7 @@ export function ProductDetailPage() {
     return <ProductNotFound />;
   }
 
-  const categoryName = currentCategory?.name || "Danh mục";
+  const categoryName = product.categoryName || activeCategoryName || "Danh mục";
   const searchHref = `/search?category=${encodeURIComponent(product.categoryId)}`;
 
   return (

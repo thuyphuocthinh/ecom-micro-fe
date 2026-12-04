@@ -203,6 +203,30 @@ describe("ProductDetailPage (AC-1, AC-3, AC-6, AC-11)", () => {
       screen.getByRole("link", { name: "Quay lại danh mục sản phẩm" }),
     ).toBeInTheDocument();
   });
+
+  it("uses product.categoryName in breadcrumb for child categories even when root categories omit it", async () => {
+    vi.mocked(productService.getProductById).mockResolvedValue({
+      ...mockProduct,
+      categoryId: "cat-child-headphones",
+      categoryName: "Tai nghe không dây",
+    });
+
+    renderPDP();
+
+    await waitFor(() => {
+      expect(
+        screen.getAllByRole("link", { name: "Tai nghe không dây" }).length,
+      ).toBeGreaterThanOrEqual(2);
+    });
+    for (const link of screen.getAllByRole("link", {
+      name: "Tai nghe không dây",
+    })) {
+      expect(link).toHaveAttribute(
+        "href",
+        "/search?category=cat-child-headphones",
+      );
+    }
+  });
 });
 
 describe("ProductDetailPage buying while signed in", () => {

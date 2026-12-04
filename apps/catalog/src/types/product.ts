@@ -19,6 +19,7 @@ export interface Sku {
 export interface Product {
   id: string;
   categoryId: string;
+  categoryName?: string | null;
   name: string;
   description?: string | null;
   thumbnail?: string | null;

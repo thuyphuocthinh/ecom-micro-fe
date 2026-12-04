@@ -62,7 +62,11 @@ export function ProductGrid({
           <li key={product.id} className="h-full flex flex-col">
             <ProductCard
               product={product}
-              categoryName={categoryNames[product.categoryId]}
+              categoryName={
+                categoryNames[product.categoryId] ??
+                product.categoryName ??
+                undefined
+              }
               onAddToCart={onAddToCart}
               isAdding={isAdding?.(product.id)}
             />

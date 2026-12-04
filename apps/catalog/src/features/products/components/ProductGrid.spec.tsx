@@ -77,4 +77,44 @@ describe("ProductGrid Component", () => {
     expect(screen.getByText("Sản phẩm test")).toBeInTheDocument();
     expect(screen.getByText("Điện tử")).toBeInTheDocument();
   });
+
+  it("falls back to product.categoryName when categoryNames lacks a child category entry", () => {
+    const childProduct: Product = {
+      ...mockProduct,
+      categoryId: "cat-child-phones",
+      categoryName: "Điện thoại",
+    };
+
+    render(
+      <MemoryRouter>
+        <ProductGrid
+          products={[childProduct]}
+          categoryNames={{ "cat-1": "Điện tử" }}
+          isLoading={false}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText("Điện thoại")).toBeInTheDocument();
+  });
+
+  it("prefers categoryNames map over product.categoryName when both are present", () => {
+    const productWithName: Product = {
+      ...mockProduct,
+      categoryName: "Tên cũ",
+    };
+
+    render(
+      <MemoryRouter>
+        <ProductGrid
+          products={[productWithName]}
+          categoryNames={{ "cat-1": "Điện tử mới" }}
+          isLoading={false}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText("Điện tử mới")).toBeInTheDocument();
+    expect(screen.queryByText("Tên cũ")).not.toBeInTheDocument();
+  });
 });

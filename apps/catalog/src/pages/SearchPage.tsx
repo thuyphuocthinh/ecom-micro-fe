@@ -12,26 +12,23 @@ import {
 import {
   useProductsQuery,
   useProductFacetsQuery,
-  useCategoriesQuery,
+  useResolvedCategory,
   useSearchFilterParams,
   useProductAddToCart,
 } from "@/features/products/hooks";
+import { sumFacetCounts } from "@/features/products/utils/category-lookup.ts";
+import { formatProductsCountLabel } from "@/features/products/utils/product-format.ts";
+import type { ProductFilterParams } from "@/types";
 
 export function SearchPage() {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const { handleAddToCart, isAdding } = useProductAddToCart();
-
-  // Load all categories for ID / Name resolution
-  const { data: categories = [] } = useCategoriesQuery();
 
   // URL search parameters management & state handlers
   const {
     currentQ,
     currentCategory,
     currentSort,
-    activeCategoryName,
-    categoryNames,
-    filters,
     facetFilters,
     hasActiveFilters,
     activeFiltersCount,
@@ -45,10 +42,22 @@ export function SearchPage() {
     handleSortChange,
     handleClearAllFilters,
     handleRemoveQuery,
-  } = useSearchFilterParams({ categories });
+  } = useSearchFilterParams();
 
-  // TanStack Queries
+  // TanStack Queries & shared category resolution
   const { data: facets = [] } = useProductFacetsQuery(facetFilters);
+  const { resolvedCategoryId, activeCategoryName, categoryNames } =
+    useResolvedCategory(currentCategory, { facets });
+
+  const filters = useMemo<ProductFilterParams>(
+    () => ({
+      ...facetFilters,
+      categoryId: resolvedCategoryId,
+      sort: currentSort,
+    }),
+    [facetFilters, resolvedCategoryId, currentSort],
+  );
+
   const {
     data: productsData,
     isLoading,
@@ -64,38 +73,17 @@ export function SearchPage() {
     [productsData],
   );
 
-  // Facets total count
-  const facetsTotalCount = useMemo(
-    () => facets.reduce((sum, f) => sum + (f.count || 0), 0),
-    [facets],
-  );
+  const facetsTotalCount = useMemo(() => sumFacetCounts(facets), [facets]);
 
-  // Active category facet count
-  const activeCategoryCount = useMemo(() => {
-    if (!currentCategory) return facetsTotalCount;
-    const matched = facets.find((f) => f.categoryId === currentCategory);
-    return matched ? matched.count : undefined;
-  }, [currentCategory, facets, facetsTotalCount]);
-
-  // Total products from latest page meta or facets fallback
-  const totalCount = useMemo(() => {
-    const metaTotal = productsData?.pages[0]?.meta?.total;
-    if (typeof metaTotal === "number") return metaTotal;
-    if (facets.length > 0) {
-      if (currentCategory) {
-        return activeCategoryCount ?? products.length;
-      }
-      return facetsTotalCount;
-    }
-    return products.length;
-  }, [
-    productsData,
+  const productsCountLabel = formatProductsCountLabel({
+    metaTotal: productsData?.pages[0]?.meta?.total,
+    totalCapped: productsData?.pages[0]?.meta?.totalCapped,
     facets,
-    currentCategory,
-    activeCategoryCount,
-    facetsTotalCount,
-    products.length,
-  ]);
+    categoryId: resolvedCategoryId,
+    loadedCount: products.length,
+    hasNextPage,
+    hasActiveFilters,
+  });
 
   // Consolidated filter actions shared between Desktop Sidebar & Mobile Drawer
   const filterActions = useMemo(
@@ -156,7 +144,7 @@ export function SearchPage() {
             {isLoading ? (
               <span className="inline-block h-4 w-28 bg-line/60 rounded animate-pulse" />
             ) : (
-              `${totalCount} sản phẩm${hasActiveFilters ? " sau khi lọc" : ""}`
+              productsCountLabel
             )}
           </p>
         </div>
