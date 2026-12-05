@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { DEVICE_ID_STORAGE_KEY, resetMemoryDeviceId } from "@ecom/api";
 import {
   clearOAuthPopupPending,
   getOAuthStartUrl,
@@ -49,6 +50,7 @@ describe("oauth-popup utility", () => {
     vi.useFakeTimers();
     vi.unstubAllEnvs();
     window.localStorage.clear();
+    resetMemoryDeviceId();
     MockBroadcastChannel.reset();
     globalThis.BroadcastChannel =
       MockBroadcastChannel as unknown as typeof BroadcastChannel;
@@ -57,6 +59,8 @@ describe("oauth-popup utility", () => {
   afterEach(() => {
     clearOAuthPopupPending();
     window.localStorage.clear();
+    document.cookie = `${DEVICE_ID_STORAGE_KEY}=; path=/; max-age=0`;
+    resetMemoryDeviceId();
     vi.useRealTimers();
     vi.unstubAllEnvs();
     vi.restoreAllMocks();
@@ -65,21 +69,33 @@ describe("oauth-popup utility", () => {
   });
 
   describe("getOAuthStartUrl", () => {
-    it("falls back to relative /api/v1 when VITE_API_URL is empty", () => {
+    it("falls back to relative /api/v1 and attaches persisted deviceId query when VITE_API_URL is empty", () => {
       vi.stubEnv("VITE_API_URL", "");
-      expect(getOAuthStartUrl("google")).toBe("/api/v1/auth/oauth/google");
-      expect(getOAuthStartUrl("facebook")).toBe("/api/v1/auth/oauth/facebook");
+      window.localStorage.setItem(
+        DEVICE_ID_STORAGE_KEY,
+        "550e8400-e29b-41d4-a716-446655440000",
+      );
+      expect(getOAuthStartUrl("google")).toBe(
+        "/api/v1/auth/oauth/google?deviceId=550e8400-e29b-41d4-a716-446655440000",
+      );
+      expect(getOAuthStartUrl("facebook")).toBe(
+        "/api/v1/auth/oauth/facebook?deviceId=550e8400-e29b-41d4-a716-446655440000",
+      );
     });
 
-    it("normalizes VITE_API_URL with trailing slash or existing /api/v1", () => {
+    it("normalizes VITE_API_URL with trailing slash or existing /api/v1 and preserves deviceId", () => {
+      window.localStorage.setItem(
+        DEVICE_ID_STORAGE_KEY,
+        "550e8400-e29b-41d4-a716-446655440000",
+      );
       vi.stubEnv("VITE_API_URL", "http://localhost:4000/");
       expect(getOAuthStartUrl("google")).toBe(
-        "http://localhost:4000/api/v1/auth/oauth/google",
+        "http://localhost:4000/api/v1/auth/oauth/google?deviceId=550e8400-e29b-41d4-a716-446655440000",
       );
 
       vi.stubEnv("VITE_API_URL", "https://api.ecom.vn/api/v1");
       expect(getOAuthStartUrl("facebook")).toBe(
-        "https://api.ecom.vn/api/v1/auth/oauth/facebook",
+        "https://api.ecom.vn/api/v1/auth/oauth/facebook?deviceId=550e8400-e29b-41d4-a716-446655440000",
       );
     });
   });
@@ -125,13 +141,17 @@ describe("oauth-popup utility", () => {
   describe("openOAuthPopup (AC-44, AC-46, AC-48, AC-49)", () => {
     it("rejects with OAUTH_POPUP_BLOCKED when window.open returns null (AC-49)", async () => {
       vi.stubEnv("VITE_API_URL", "");
+      window.localStorage.setItem(
+        DEVICE_ID_STORAGE_KEY,
+        "550e8400-e29b-41d4-a716-446655440000",
+      );
       const openSpy = vi.spyOn(window, "open").mockReturnValue(null);
 
       await expect(openOAuthPopup("google")).rejects.toThrow(
         OAUTH_POPUP_BLOCKED_ERROR,
       );
       expect(openSpy).toHaveBeenCalledWith(
-        "/api/v1/auth/oauth/google",
+        "/api/v1/auth/oauth/google?deviceId=550e8400-e29b-41d4-a716-446655440000",
         "ecom_oauth_popup",
         expect.stringContaining("width=520,height=640"),
       );

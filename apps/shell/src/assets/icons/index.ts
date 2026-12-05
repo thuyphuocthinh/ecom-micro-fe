@@ -22,6 +22,9 @@ import { XCircleIcon } from "./x-circle.tsx";
 import { HeadphonesIcon } from "./headphones.tsx";
 import { BellIcon } from "./bell.tsx";
 import { TagIcon } from "./tag.tsx";
+import { LaptopIcon } from "./laptop.tsx";
+import { MobileIcon } from "./mobile.tsx";
+import { TabletIcon } from "./tablet.tsx";
 
 export const icons = {
   google: GoogleIcon,
@@ -48,6 +51,9 @@ export const icons = {
   headphones: HeadphonesIcon,
   bell: BellIcon,
   tag: TagIcon,
+  laptop: LaptopIcon,
+  mobile: MobileIcon,
+  tablet: TabletIcon,
 } as const;
 
 export type IconName = keyof typeof icons;
@@ -77,4 +83,7 @@ export {
   HeadphonesIcon,
   BellIcon,
   TagIcon,
+  LaptopIcon,
+  MobileIcon,
+  TabletIcon,
 };

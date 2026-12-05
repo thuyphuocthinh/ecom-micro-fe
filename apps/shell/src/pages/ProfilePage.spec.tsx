@@ -3,6 +3,7 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter, Routes, Route, useLocation } from "react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthContext, type AuthContextValue } from "@/features/auth";
+import { authService } from "@/services/auth.service.ts";
 import type { UserProfile } from "@/types";
 import { AccountLayout } from "@/layouts/AccountLayout.tsx";
 import { ProfilePage } from "./ProfilePage.tsx";
@@ -72,6 +73,10 @@ function renderProfileRoute(
 describe("ProfilePage & AccountLayout (AC-1, AC-2)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.spyOn(authService, "listSessions").mockResolvedValue({
+      data: [],
+      replayed: false,
+    });
   });
 
   it("redirects guest user to /login?returnTo=%2Faccount%2Fprofile (AC-1)", () => {

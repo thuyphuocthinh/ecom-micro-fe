@@ -1,5 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "./errors";
+import {
+  DEVICE_ID_HEADER,
+  getOrCreateDeviceId,
+  resetMemoryDeviceId,
+} from "./device";
 import { failure, setup, success } from "./test-helpers";
 
 describe("successful answers (AC-1)", () => {
@@ -161,5 +166,36 @@ describe("answers that are not usable (AC-4)", () => {
     const error = await api.get("/cart").catch((e) => e);
 
     expect(error).toBe(abort);
+  });
+});
+
+describe("device identity header (AC-22)", () => {
+  afterEach(() => {
+    resetMemoryDeviceId();
+    vi.unstubAllGlobals();
+  });
+
+  it("automatically attaches X-Device-Id generated via getOrCreateDeviceId and respects caller override", async () => {
+    vi.stubGlobal("window", { location: { protocol: "http:" } });
+    const store = new Map<string, string>();
+    vi.stubGlobal("localStorage", {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => void store.set(k, v),
+    });
+
+    const { api, calls } = setup(() => success({ ok: true }));
+    const expectedId = getOrCreateDeviceId();
+    expect(expectedId.length).toBeGreaterThanOrEqual(16);
+
+    await api.post("/auth/login", {
+      body: { email: "u@example.com", password: "secret" },
+    });
+    expect(calls[0].headers[DEVICE_ID_HEADER]).toBe(expectedId);
+
+    await api.post("/auth/login", {
+      body: { email: "u@example.com", password: "secret" },
+      headers: { [DEVICE_ID_HEADER]: "custom-device-id-123456" },
+    });
+    expect(calls[1].headers[DEVICE_ID_HEADER]).toBe("custom-device-id-123456");
   });
 });

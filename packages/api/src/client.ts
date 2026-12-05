@@ -1,4 +1,5 @@
 import { ApiError, CLIENT_ERROR_CODES } from "./errors";
+import { DEVICE_ID_HEADER, getOrCreateDeviceId } from "./device";
 import { readEventStream } from "./event-stream";
 import {
   session as sharedSession,
@@ -137,7 +138,9 @@ export function createApiClient(config: ApiClientConfig = {}) {
     options: UntypedOptions,
     accessToken: string | null,
   ): Promise<Response> {
+    const deviceId = getOrCreateDeviceId();
     const headers: Record<string, string> = {
+      ...(deviceId ? { [DEVICE_ID_HEADER]: deviceId } : {}),
       ...options.headers,
       Accept: options.accept ?? "application/json",
     };

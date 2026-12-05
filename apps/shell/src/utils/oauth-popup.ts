@@ -1,3 +1,4 @@
+import { getOrCreateDeviceId } from "@ecom/api";
 import type { OAuthCallbackMessage, SocialOAuthProvider } from "@/types";
 
 export const OAUTH_CALLBACK_EVENT_TYPE = "ecom:oauth-callback" as const;
@@ -43,7 +44,9 @@ function getApiBaseUrl(): string {
 }
 
 export function getOAuthStartUrl(provider: SocialOAuthProvider): string {
-  return `${getApiBaseUrl()}/auth/oauth/${encodeURIComponent(provider)}`;
+  const base = `${getApiBaseUrl()}/auth/oauth/${encodeURIComponent(provider)}`;
+  const deviceId = getOrCreateDeviceId();
+  return deviceId ? `${base}?deviceId=${encodeURIComponent(deviceId)}` : base;
 }
 
 export function mapOAuthErrorMessage(code: string): string {

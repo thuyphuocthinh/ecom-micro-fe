@@ -8,6 +8,7 @@ export const queryKeys = {
   user: {
     all: sharedKeys.user.all,
     me: sharedKeys.user.me,
+    sessions: sharedKeys.user.sessions,
     addresses: sharedKeys.addresses.list,
   },
   cart: sharedKeys.cart,

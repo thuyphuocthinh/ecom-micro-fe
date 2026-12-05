@@ -103,4 +103,18 @@ export const authService = {
   logout() {
     return api.post("/auth/logout", { silent: true });
   },
+
+  listSessions() {
+    return api.get("/auth/sessions");
+  },
+
+  revokeSession(id: string) {
+    return api.delete("/auth/sessions/{id}", {
+      params: { id },
+    });
+  },
+
+  revokeOtherSessions() {
+    return api.post("/auth/sessions/revoke-others");
+  },
 };

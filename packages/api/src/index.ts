@@ -18,6 +18,13 @@ export {
 } from "./session";
 export { ApiError, CLIENT_ERROR_CODES } from "./errors";
 export { createIdempotencyKey } from "./idempotency";
+export {
+  getOrCreateDeviceId,
+  resetMemoryDeviceId,
+  DEVICE_ID_HEADER,
+  DEVICE_ID_STORAGE_KEY,
+  DEVICE_ID_COOKIE_NAME,
+} from "./device";
 export { userMessageFor, MESSAGES } from "./error-messages";
 export type {
   ApiResult,
@@ -64,6 +71,7 @@ export type CategoryDto = components["schemas"]["CategoryResponseDto"];
 export type CategoryFacetDto =
   components["schemas"]["CategoryProductCountResponseDto"];
 export type UserProfileDto = components["schemas"]["UserResponseDto"];
+export type SessionDto = components["schemas"]["SessionResponseDto"];
 export type OrderSummaryDto = components["schemas"]["OrderSummaryResponseDto"];
 export type OrderDetailDto = components["schemas"]["OrderResponseDto"];
 export type CartResponseDto = components["schemas"]["CartResponseDto"];
