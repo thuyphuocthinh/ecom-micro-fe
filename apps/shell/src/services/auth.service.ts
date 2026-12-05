@@ -34,6 +34,9 @@ export const authService = {
         email: payload.email,
         password: payload.password,
       },
+      ...(payload.turnstileToken
+        ? { turnstileToken: payload.turnstileToken }
+        : {}),
     });
   },
 
@@ -44,6 +47,9 @@ export const authService = {
         email: payload.email,
         password: payload.password,
       },
+      ...(payload.turnstileToken
+        ? { turnstileToken: payload.turnstileToken }
+        : {}),
     });
   },
 
@@ -70,6 +76,9 @@ export const authService = {
       body: {
         email: payload.email,
       },
+      ...(payload.turnstileToken
+        ? { turnstileToken: payload.turnstileToken }
+        : {}),
     });
   },
 

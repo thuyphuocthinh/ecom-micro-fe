@@ -2,8 +2,9 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Link, useSearchParams } from "react-router";
 import { toast } from "sonner";
-import { Button, TextField } from "@ecom/ui";
+import { Button, TextField, TurnstileWidget } from "@ecom/ui";
 import { useForgotPasswordMutation } from "@/features/auth/hooks/useForgotPasswordMutation.ts";
+import { useTurnstile } from "@/features/auth/hooks/useTurnstile.ts";
 import {
   forgotPasswordFormSchema,
   type ForgotPasswordFormData,
@@ -25,6 +26,7 @@ export function ForgotPasswordForm({
   const rawReturnTo = searchParams.get("returnTo");
 
   const forgotPasswordMutation = useForgotPasswordMutation();
+  const turnstile = useTurnstile();
 
   const {
     register,
@@ -42,6 +44,7 @@ export function ForgotPasswordForm({
     try {
       const resData = await forgotPasswordMutation.mutateAsync({
         email: data.email,
+        ...(turnstile.isEnabled ? { turnstileToken: turnstile.token } : {}),
       });
 
       toast.success(
@@ -53,6 +56,7 @@ export function ForgotPasswordForm({
         resendAvailableInSeconds: resData?.resendAvailableInSeconds ?? 300,
       });
     } catch {
+      turnstile.reset();
       // Backend errors handled via api.onError
     }
   };
@@ -88,11 +92,23 @@ export function ForgotPasswordForm({
           {...register("email")}
         />
 
+        {turnstile.isEnabled && (
+          <TurnstileWidget
+            siteKey={turnstile.siteKey}
+            action="forgot_password"
+            resetKey={turnstile.resetKey}
+            onVerify={turnstile.onVerify}
+            onExpire={turnstile.onExpireOrError}
+            onError={turnstile.onExpireOrError}
+          />
+        )}
+
         <Button
           type="submit"
           variant="primary"
           size="lg"
           loading={isLoading}
+          disabled={!turnstile.isReady}
           className="w-full mt-2"
         >
           {isLoading ? "Đang gửi…" : "Gửi mã xác nhận"}

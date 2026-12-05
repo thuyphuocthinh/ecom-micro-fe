@@ -1,8 +1,9 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { Button, TextField, PasswordField } from "@ecom/ui";
+import { Button, TextField, PasswordField, TurnstileWidget } from "@ecom/ui";
 import { useLoginMutation } from "@/features/auth/hooks/useLoginMutation.ts";
+import { useTurnstile } from "@/features/auth/hooks/useTurnstile.ts";
 import { loginFormSchema, type LoginFormData } from "./schemas.ts";
 import { sanitizeReturnTo } from "@/utils/redirect.ts";
 import { GoogleAuthButton } from "./GoogleAuthButton.tsx";
@@ -11,6 +12,7 @@ import { Divider } from "@/components/common/Divider.tsx";
 
 export function LoginForm() {
   const loginMutation = useLoginMutation();
+  const turnstile = useTurnstile();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const rawReturnTo = searchParams.get("returnTo");
@@ -34,10 +36,12 @@ export function LoginForm() {
       await loginMutation.mutateAsync({
         email: data.email,
         password: data.password,
+        ...(turnstile.isEnabled ? { turnstileToken: turnstile.token } : {}),
       });
 
       navigate(returnTo, { replace: true });
     } catch {
+      turnstile.reset();
       // Backend errors are handled centrally via api.onError (ToastHost)
       // Form fields only display Zod errors (AC-4)
     }
@@ -105,11 +109,23 @@ export function LoginForm() {
           </Link>
         </div>
 
+        {turnstile.isEnabled && (
+          <TurnstileWidget
+            siteKey={turnstile.siteKey}
+            action="login"
+            resetKey={turnstile.resetKey}
+            onVerify={turnstile.onVerify}
+            onExpire={turnstile.onExpireOrError}
+            onError={turnstile.onExpireOrError}
+          />
+        )}
+
         <Button
           type="submit"
           variant="primary"
           size="lg"
           loading={isLoading}
+          disabled={!turnstile.isReady}
           className="w-full mt-2"
         >
           {isLoading ? "Đang đăng nhập…" : "Đăng nhập"}

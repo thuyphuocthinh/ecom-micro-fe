@@ -168,4 +168,57 @@ describe("LoginForm (AC-1, AC-2, AC-3, AC-4, AC-7, AC-8)", () => {
         screen.queryByTestId("google-auth-button"),
     ).toBeInTheDocument();
   });
+
+  it("requires Turnstile verification before enabling submit and resets on failure when configured", async () => {
+    vi.stubEnv("VITE_TURNSTILE_SITE_KEY", "1x00000000000000000000AA");
+    const mockReset = vi.fn();
+    const mockRemove = vi.fn();
+    let capturedCallback: ((token: string) => void) | undefined;
+    window.turnstile = {
+      render: (_el, opts) => {
+        capturedCallback = opts.callback;
+        return "w-login";
+      },
+      reset: mockReset,
+      remove: mockRemove,
+    };
+
+    try {
+      const user = userEvent.setup();
+      vi.spyOn(api, "post").mockRejectedValueOnce(new Error("AUTH-001"));
+
+      renderLoginForm();
+
+      const submitBtn = screen.getByRole("button", { name: "Đăng nhập" });
+      expect(submitBtn).toBeDisabled();
+
+      await user.type(screen.getByLabelText("Email"), "customer@ecom.vn");
+      await user.type(screen.getByLabelText("Mật khẩu"), "password123");
+
+      await waitFor(() => {
+        expect(capturedCallback).toBeTypeOf("function");
+      });
+      capturedCallback?.("cf-turnstile-token");
+
+      await waitFor(() => {
+        expect(submitBtn).toBeEnabled();
+      });
+
+      await user.click(submitBtn);
+
+      await waitFor(() => {
+        expect(api.post).toHaveBeenCalledWith("/auth/login", {
+          body: {
+            email: "customer@ecom.vn",
+            password: "password123",
+          },
+          turnstileToken: "cf-turnstile-token",
+        });
+        expect(mockReset).toHaveBeenCalledWith("w-login");
+      });
+    } finally {
+      delete window.turnstile;
+      vi.unstubAllEnvs();
+    }
+  });
 });

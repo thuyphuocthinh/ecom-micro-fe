@@ -8,12 +8,14 @@ export interface AuthTokens {
 export interface LoginPayload {
   email: string;
   password: string;
+  turnstileToken?: string;
 }
 
 export interface RegisterPayload {
   email: string;
   password: string;
   displayName?: string;
+  turnstileToken?: string;
 }
 
 export interface VerifyEmailPayload {
@@ -54,6 +56,7 @@ export interface PendingRegistrationSession {
 
 export interface ForgotPasswordPayload {
   email: string;
+  turnstileToken?: string;
 }
 
 export interface ForgotPasswordResponseData {

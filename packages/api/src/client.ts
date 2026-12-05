@@ -1,5 +1,6 @@
 import { ApiError, CLIENT_ERROR_CODES } from "./errors";
 import { DEVICE_ID_HEADER, getOrCreateDeviceId } from "./device";
+import { TURNSTILE_TOKEN_HEADER } from "./turnstile";
 import { readEventStream } from "./event-stream";
 import {
   session as sharedSession,
@@ -30,6 +31,7 @@ interface UntypedOptions {
   body?: unknown;
   headers?: Record<string, string>;
   idempotencyKey?: string;
+  turnstileToken?: string;
   signal?: AbortSignal;
   /** The page handles the failure itself: do not report it to the error listeners. */
   silent?: boolean;
@@ -147,6 +149,8 @@ export function createApiClient(config: ApiClientConfig = {}) {
     if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
     if (options.idempotencyKey)
       headers["Idempotency-Key"] = options.idempotencyKey;
+    if (options.turnstileToken)
+      headers[TURNSTILE_TOKEN_HEADER] = options.turnstileToken;
     const isFormData =
       typeof FormData !== "undefined" && options.body instanceof FormData;
 

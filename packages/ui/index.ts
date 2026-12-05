@@ -28,3 +28,4 @@ export * from "./src/useImageUpload";
 export * from "./src/ImageAttachmentList";
 export * from "./src/ImageUploader";
 export * from "./src/ConfirmDialog";
+export * from "./src/TurnstileWidget";

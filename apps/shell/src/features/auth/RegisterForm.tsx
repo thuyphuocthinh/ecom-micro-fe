@@ -1,8 +1,15 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Link, useSearchParams } from "react-router";
-import { Button, TextField, PasswordField, Checkbox } from "@ecom/ui";
+import {
+  Button,
+  TextField,
+  PasswordField,
+  Checkbox,
+  TurnstileWidget,
+} from "@ecom/ui";
 import { useRegisterMutation } from "@/features/auth/hooks/useRegisterMutation.ts";
+import { useTurnstile } from "@/features/auth/hooks/useTurnstile.ts";
 import { registerFormSchema, type RegisterFormData } from "./schemas.ts";
 import { GoogleAuthButton } from "./GoogleAuthButton.tsx";
 import { FacebookAuthButton } from "./FacebookAuthButton.tsx";
@@ -19,6 +26,7 @@ export function RegisterForm({
   initialValues?: { displayName?: string; email?: string };
 }) {
   const registerMutation = useRegisterMutation();
+  const turnstile = useTurnstile();
   const [searchParams] = useSearchParams();
   const rawReturnTo = searchParams.get("returnTo");
 
@@ -43,6 +51,7 @@ export function RegisterForm({
         displayName: data.displayName,
         email: data.email,
         password: data.password,
+        ...(turnstile.isEnabled ? { turnstileToken: turnstile.token } : {}),
       });
 
       onSuccess({
@@ -54,6 +63,7 @@ export function RegisterForm({
           resData.verificationExpiresInSeconds ?? 900,
       });
     } catch {
+      turnstile.reset();
       // Backend errors are handled centrally via api.onError (ToastHost)
       // Form fields only display Zod errors (AC-4)
     }
@@ -147,11 +157,23 @@ export function RegisterForm({
           {...register("termsAccepted")}
         />
 
+        {turnstile.isEnabled && (
+          <TurnstileWidget
+            siteKey={turnstile.siteKey}
+            action="register"
+            resetKey={turnstile.resetKey}
+            onVerify={turnstile.onVerify}
+            onExpire={turnstile.onExpireOrError}
+            onError={turnstile.onExpireOrError}
+          />
+        )}
+
         <Button
           type="submit"
           variant="primary"
           size="lg"
           loading={isLoading}
+          disabled={!turnstile.isReady}
           className="w-full mt-2"
         >
           {isLoading ? "Đang tạo tài khoản…" : "Tạo tài khoản"}

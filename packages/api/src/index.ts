@@ -18,6 +18,7 @@ export {
 } from "./session";
 export { ApiError, CLIENT_ERROR_CODES } from "./errors";
 export { createIdempotencyKey } from "./idempotency";
+export { TURNSTILE_TOKEN_HEADER } from "./turnstile";
 export {
   getOrCreateDeviceId,
   resetMemoryDeviceId,
