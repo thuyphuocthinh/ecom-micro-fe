@@ -11,6 +11,44 @@ export const catalogService = {
     return (res.data ?? []) as ApiProduct[];
   },
 
+  async getProductsByIds(
+    ids: readonly string[],
+    options?: { signal?: AbortSignal },
+  ): Promise<ApiProduct[]> {
+    if (ids.length === 0) return [];
+    const res = await api.get("/catalog/products", {
+      query: { ids: [...ids], limit: ids.length },
+      signal: options?.signal,
+    });
+    return (res.data ?? []) as ApiProduct[];
+  },
+
+  async getRecentlyViewed(
+    limit = 8,
+    options?: { signal?: AbortSignal },
+  ): Promise<ApiProduct[]> {
+    const res = await api.get("/catalog/recently-viewed", {
+      query: { limit },
+      signal: options?.signal,
+      silent: true,
+    });
+    return (res.data ?? []) as ApiProduct[];
+  },
+
+  async syncRecentlyViewed(productIds: readonly string[]): Promise<void> {
+    if (productIds.length === 0) return;
+    await api.post("/catalog/recently-viewed/sync", {
+      body: { productIds: [...productIds] },
+      silent: true,
+    });
+  },
+
+  async clearRecentlyViewed(): Promise<void> {
+    await api.delete("/catalog/recently-viewed", {
+      silent: true,
+    });
+  },
+
   async getCategories(): Promise<ApiCategory[]> {
     const res = await api.get("/catalog/categories");
     return (res.data ?? []) as ApiCategory[];

@@ -154,3 +154,42 @@ describe("productService.getProductFacets & getProductById", () => {
     expect(init.signal).toBe(controller.signal);
   });
 });
+
+describe("productService recently viewed & ids endpoints", () => {
+  it("getProductsByIds requests deduplicated comma-separated IDs and skips empty arrays", async () => {
+    expect(await productService.getProductsByIds([])).toEqual([]);
+
+    const fetchMock = answer({ data: [product("p2"), product("p1")] });
+    const items = await productService.getProductsByIds(["p2", "p1", "p2"]);
+
+    expect(items.map((p) => p.id)).toEqual(["p2", "p1"]);
+    const [url] = fetchMock.mock.calls[0] as unknown as [string];
+    const parsed = new URL(url, "http://localhost");
+    expect(parsed.searchParams.get("ids")).toBe("p2,p1");
+    expect(parsed.searchParams.get("limit")).toBe("3");
+  });
+
+  it("getRecentlyViewed, recordRecentlyViewed, and clearRecentlyViewed hit /catalog/recently-viewed", async () => {
+    const getMock = answer({ data: [product("p1")] });
+    const list = await productService.getRecentlyViewed(6);
+    expect(list.map((p) => p.id)).toEqual(["p1"]);
+    expect(getMock.mock.calls[0][0]).toBe(
+      "/api/v1/catalog/recently-viewed?limit=6",
+    );
+
+    const postMock = vi.fn(async () => new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", postMock);
+    await productService.recordRecentlyViewed("p9");
+    expect(postMock.mock.calls[0][0]).toBe("/api/v1/catalog/recently-viewed");
+    expect((postMock.mock.calls[0][1] as RequestInit).method).toBe("POST");
+    expect((postMock.mock.calls[0][1] as RequestInit).body).toBe(
+      JSON.stringify({ productId: "p9" }),
+    );
+
+    const delMock = vi.fn(async () => new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", delMock);
+    await productService.clearRecentlyViewed();
+    expect(delMock.mock.calls[0][0]).toBe("/api/v1/catalog/recently-viewed");
+    expect((delMock.mock.calls[0][1] as RequestInit).method).toBe("DELETE");
+  });
+});

@@ -7,7 +7,12 @@ import { ProductDetailPage } from "./ProductDetailPage.tsx";
 import { productService } from "@/services/product.service.ts";
 import { categoryService } from "@/services/category.service.ts";
 import { toast } from "sonner";
-import { ApiError, session } from "@ecom/api";
+import {
+  ApiError,
+  RECENTLY_VIEWED_STORAGE_KEY,
+  readRecentlyViewedIds,
+  session,
+} from "@ecom/api";
 import { cartService } from "@/services/cart.service.ts";
 import type { Product, Category } from "@/types";
 
@@ -23,6 +28,10 @@ vi.mock("@/services/product.service.ts", () => ({
   productService: {
     getProductById: vi.fn(),
     getProducts: vi.fn(),
+    getProductsByIds: vi.fn(),
+    getRecentlyViewed: vi.fn(),
+    recordRecentlyViewed: vi.fn(),
+    clearRecentlyViewed: vi.fn(),
   },
 }));
 
@@ -102,6 +111,7 @@ function renderPDP(initialRoute = "/products/prod-aero2") {
 describe("ProductDetailPage (AC-1, AC-3, AC-6, AC-11)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    localStorage.removeItem(RECENTLY_VIEWED_STORAGE_KEY);
     window.scrollTo = vi.fn();
     vi.mocked(categoryService.getCategories).mockResolvedValue({
       data: mockCategories,
@@ -110,6 +120,10 @@ describe("ProductDetailPage (AC-1, AC-3, AC-6, AC-11)", () => {
       data: [],
       replayed: false,
     });
+    vi.mocked(productService.getProductsByIds).mockResolvedValue([]);
+    vi.mocked(productService.getRecentlyViewed).mockResolvedValue([]);
+    vi.mocked(productService.recordRecentlyViewed).mockResolvedValue(undefined);
+    vi.mocked(productService.clearRecentlyViewed).mockResolvedValue(undefined);
   });
 
   it("renders product detail page successfully (AC-1)", async () => {
@@ -232,6 +246,7 @@ describe("ProductDetailPage (AC-1, AC-3, AC-6, AC-11)", () => {
 describe("ProductDetailPage buying while signed in", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    localStorage.removeItem(RECENTLY_VIEWED_STORAGE_KEY);
     window.scrollTo = vi.fn();
     vi.mocked(categoryService.getCategories).mockResolvedValue({
       data: mockCategories,
@@ -240,6 +255,10 @@ describe("ProductDetailPage buying while signed in", () => {
       data: [],
       replayed: false,
     });
+    vi.mocked(productService.getProductsByIds).mockResolvedValue([]);
+    vi.mocked(productService.getRecentlyViewed).mockResolvedValue([]);
+    vi.mocked(productService.recordRecentlyViewed).mockResolvedValue(undefined);
+    vi.mocked(productService.clearRecentlyViewed).mockResolvedValue(undefined);
     vi.mocked(productService.getProductById).mockResolvedValue(mockProduct);
     session.set({ accessToken: "access-123", refreshToken: "refresh-123" });
   });
@@ -329,5 +348,91 @@ describe("ProductDetailPage buying while signed in", () => {
       ),
     );
     expect(screen.queryByText("Trang giỏ hàng")).not.toBeInTheDocument();
+  });
+});
+
+describe("ProductDetailPage recently viewed history", () => {
+  const previousProduct: Product = {
+    ...mockProduct,
+    id: "prod-prev",
+    name: "Loa di động Bass Mini",
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.removeItem(RECENTLY_VIEWED_STORAGE_KEY);
+    session.clear();
+    window.scrollTo = vi.fn();
+    vi.mocked(categoryService.getCategories).mockResolvedValue({
+      data: mockCategories,
+    } as any);
+    vi.mocked(productService.getProducts).mockResolvedValue({
+      data: [],
+      replayed: false,
+    });
+    vi.mocked(productService.getProductById).mockResolvedValue(mockProduct);
+    vi.mocked(productService.getProductsByIds).mockResolvedValue([
+      previousProduct,
+    ]);
+    vi.mocked(productService.getRecentlyViewed).mockResolvedValue([
+      mockProduct,
+      previousProduct,
+    ]);
+    vi.mocked(productService.recordRecentlyViewed).mockResolvedValue(undefined);
+    vi.mocked(productService.clearRecentlyViewed).mockResolvedValue(undefined);
+  });
+
+  afterEach(() => {
+    localStorage.removeItem(RECENTLY_VIEWED_STORAGE_KEY);
+    session.clear();
+  });
+
+  it("guest flow: records product to localStorage, renders recently viewed strip, and clears on click", async () => {
+    const user = userEvent.setup();
+    localStorage.setItem(
+      RECENTLY_VIEWED_STORAGE_KEY,
+      JSON.stringify(["prod-prev"]),
+    );
+
+    renderPDP();
+
+    expect(
+      await screen.findByRole("heading", { name: "Sản phẩm bạn vừa xem" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Loa di động Bass Mini")).toBeInTheDocument();
+    expect(readRecentlyViewedIds()[0]).toBe("prod-aero2");
+    expect(productService.recordRecentlyViewed).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Xóa lịch sử" }));
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("heading", { name: "Sản phẩm bạn vừa xem" }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(readRecentlyViewedIds()).toEqual([]);
+  });
+
+  it("signed-in flow: records view via API without polluting guest localStorage and clears server history", async () => {
+    const user = userEvent.setup();
+    session.set({ accessToken: "access-123", refreshToken: "refresh-123" });
+
+    renderPDP();
+
+    expect(
+      await screen.findByRole("heading", { name: "Sản phẩm bạn vừa xem" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Loa di động Bass Mini")).toBeInTheDocument();
+    expect(productService.recordRecentlyViewed).toHaveBeenCalledWith(
+      "prod-aero2",
+    );
+    expect(readRecentlyViewedIds()).toEqual([]);
+
+    await user.click(screen.getByRole("button", { name: "Xóa lịch sử" }));
+    await waitFor(() =>
+      expect(productService.clearRecentlyViewed).toHaveBeenCalledTimes(1),
+    );
+    expect(
+      screen.queryByRole("heading", { name: "Sản phẩm bạn vừa xem" }),
+    ).not.toBeInTheDocument();
   });
 });

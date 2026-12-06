@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ApiError, session } from "@ecom/api";
+import { ApiError, RECENTLY_VIEWED_STORAGE_KEY, session } from "@ecom/api";
 import { HomePage } from "@/pages/HomePage.tsx";
 import { GUEST_CART_STORAGE_KEY } from "@/utils/cart.ts";
 import {
@@ -72,6 +72,8 @@ const API_PRODUCTS: ApiProduct[] = Array.from({ length: 8 }, (_, i) =>
 function mockHomeApi() {
   vi.spyOn(catalogService, "getCategories").mockResolvedValue(API_CATEGORIES);
   vi.spyOn(catalogService, "getBestsellers").mockResolvedValue(API_PRODUCTS);
+  vi.spyOn(catalogService, "getProductsByIds").mockResolvedValue([]);
+  vi.spyOn(catalogService, "getRecentlyViewed").mockResolvedValue([]);
 }
 
 describe("HomePage Integration (shell-home)", () => {
@@ -604,5 +606,64 @@ describe("HomePage add to cart when signed in", () => {
       name: "Thêm vào giỏ: Sản phẩm số 5",
     });
     await waitFor(() => expect(button).toBeEnabled());
+  });
+});
+
+describe("HomePage RecentlyViewedSection", () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    vi.clearAllMocks();
+    localStorage.clear();
+    session.clear();
+    mockHomeApi();
+  });
+
+  afterEach(() => {
+    localStorage.clear();
+    session.clear();
+  });
+
+  it("renders RecentlyViewedSection on HomePage with product images when guest has viewed items", async () => {
+    localStorage.setItem(
+      RECENTLY_VIEWED_STORAGE_KEY,
+      JSON.stringify(["recent-1"]),
+    );
+    vi.spyOn(catalogService, "getProductsByIds").mockResolvedValue([
+      apiProduct(99, {
+        id: "recent-1",
+        name: "Bàn phím cơ K2",
+        thumbnail: "https://example.com/k2.jpg",
+      }),
+    ]);
+
+    renderHomePage();
+
+    const section = await screen.findByRole("region", {
+      name: "Sản phẩm bạn vừa xem",
+    });
+    expect(section).toBeInTheDocument();
+    const img = within(section).getByAltText("Bàn phím cơ K2");
+    expect(img).toHaveAttribute("src", "https://example.com/k2.jpg");
+  });
+
+  it("renders RecentlyViewedSection from server when user is signed in", async () => {
+    session.set({ accessToken: "acc", refreshToken: "ref" });
+    vi.spyOn(catalogService, "getRecentlyViewed").mockResolvedValue([
+      apiProduct(88, {
+        id: "recent-srv",
+        name: "Chuột không dây M1",
+        thumbnail: "https://example.com/m1.jpg",
+      }),
+    ]);
+
+    renderHomePage();
+
+    const section = await screen.findByRole("region", {
+      name: "Sản phẩm bạn vừa xem",
+    });
+    expect(within(section).getByAltText("Chuột không dây M1")).toHaveAttribute(
+      "src",
+      "https://example.com/m1.jpg",
+    );
   });
 });

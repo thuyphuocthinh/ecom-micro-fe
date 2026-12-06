@@ -22,6 +22,13 @@ export const queryKeys = {
         categoryId,
         currentProductId,
       ] as const,
+    recentlyViewed: (
+      scope: "guest" | "user" = "guest",
+      key?: string | number,
+    ) =>
+      key === undefined
+        ? ([...queryKeys.products.all, "recently-viewed", scope] as const)
+        : ([...queryKeys.products.all, "recently-viewed", scope, key] as const),
   },
   categories: {
     all: ["categories"] as const,

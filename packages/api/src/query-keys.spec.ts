@@ -31,6 +31,22 @@ describe("queryKeys", () => {
       "c1",
       "p1",
     ]);
+    expect(queryKeys.products.recentlyViewed()).toEqual([
+      "products",
+      "recently-viewed",
+      "guest",
+    ]);
+    expect(queryKeys.products.recentlyViewed("user")).toEqual([
+      "products",
+      "recently-viewed",
+      "user",
+    ]);
+    expect(queryKeys.products.recentlyViewed("user", 8)).toEqual([
+      "products",
+      "recently-viewed",
+      "user",
+      8,
+    ]);
   });
 
   it("produces correct categories keys", () => {

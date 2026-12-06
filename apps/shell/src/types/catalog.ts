@@ -7,6 +7,7 @@ export interface ApiProduct {
   minPrice: number | null;
   onSale: boolean;
   discountPercent?: number;
+  inStock?: boolean;
   skus?: Array<{
     id: string;
     price: number;

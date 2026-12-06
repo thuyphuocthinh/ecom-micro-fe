@@ -123,3 +123,10 @@ export function createSession(): Session {
 
 /** The one session every app shares (this module is a Module Federation singleton). */
 export const session: Session = createSession();
+
+export function hasActiveSession(target: Session = session): boolean {
+  return (
+    typeof window !== "undefined" &&
+    Boolean(target.getAccessToken() || target.getRefreshToken())
+  );
+}

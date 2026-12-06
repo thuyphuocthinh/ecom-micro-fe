@@ -40,6 +40,7 @@ export interface Product {
 
 export interface ProductFilterParams {
   search?: string;
+  ids?: string[];
   categoryId?: string;
   minPrice?: number;
   maxPrice?: number;

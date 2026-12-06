@@ -4,6 +4,9 @@ import { toast } from "sonner";
 import { useResolvedCategory } from "@/features/products/hooks/useCategoriesQuery.ts";
 import { useProductDetailQuery } from "@/features/products/hooks/useProductDetailQuery.ts";
 import { useRelatedProductsQuery } from "@/features/products/hooks/useRelatedProductsQuery.ts";
+import { useRecordProductView } from "@/features/products/hooks/useRecordProductView.ts";
+import { useRecentlyViewedQuery } from "@/features/products/hooks/useRecentlyViewedQuery.ts";
+import { useClearRecentlyViewed } from "@/features/products/hooks/useClearRecentlyViewed.ts";
 import {
   getProductSpecs,
   getSkuDisplayName,
@@ -17,6 +20,7 @@ import { ProductBuyBox } from "@/features/products/components/ProductBuyBox.tsx"
 import { ProductSpecs } from "@/features/products/components/ProductSpecs.tsx";
 import { ProductReviewsSection } from "@/features/products/components/ProductReviewsSection.tsx";
 import { ProductRelatedSection } from "@/features/products/components/ProductRelatedSection.tsx";
+import { ProductRecentlyViewedSection } from "@/features/products/components/ProductRecentlyViewedSection.tsx";
 import { ProductDetailSkeleton } from "@/features/products/components/ProductDetailSkeleton.tsx";
 import { ProductNotFound } from "@/features/products/components/ProductNotFound.tsx";
 import { ApiError } from "@ecom/api";
@@ -36,6 +40,12 @@ export function ProductDetailPage() {
     product?.categoryId,
     product?.id,
   );
+  useRecordProductView(product?.id);
+  const { data: recentlyViewedProducts } = useRecentlyViewedQuery({
+    currentProductId: product?.id,
+    limit: 8,
+  });
+  const clearRecentlyViewedMutation = useClearRecentlyViewed();
 
   // Local state
   const [selectedSkuIdOverride, setSelectedSkuIdOverride] = useState<
@@ -253,6 +263,13 @@ export function ProductDetailPage() {
           products={relatedProducts ?? []}
           categoryId={product.categoryId}
           categoryName={categoryName}
+        />
+
+        {/* Recently Viewed Products Section */}
+        <ProductRecentlyViewedSection
+          products={recentlyViewedProducts ?? []}
+          onClear={() => clearRecentlyViewedMutation.mutate()}
+          isClearing={clearRecentlyViewedMutation.isPending}
         />
       </div>
     </div>

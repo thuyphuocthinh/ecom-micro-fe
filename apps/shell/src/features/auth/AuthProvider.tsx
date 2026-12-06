@@ -8,6 +8,7 @@ import { useHasSession } from "./hooks/useHasSession.ts";
 import { useAuthStatus } from "./hooks/useAuthStatus.ts";
 import { useSessionSync } from "./hooks/useSessionSync.ts";
 import { mergeGuestCart } from "./guest-cart-merge.ts";
+import { syncGuestRecentlyViewed } from "./guest-recently-viewed-sync.ts";
 import { AuthContext } from "./auth-context.ts";
 
 /**
@@ -35,8 +36,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await Promise.all([
           queryClient.fetchQuery(currentUserQuery()).catch(() => undefined),
           mergeGuestCart(),
+          syncGuestRecentlyViewed(),
         ]);
         void queryClient.invalidateQueries({ queryKey: queryKeys.cart.all });
+        void queryClient.invalidateQueries({
+          queryKey: queryKeys.catalog.recentlyViewed("user"),
+        });
       } finally {
         setLoggingIn(false);
       }

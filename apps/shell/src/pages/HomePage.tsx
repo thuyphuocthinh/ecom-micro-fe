@@ -1,6 +1,7 @@
 import { HeroSection } from "@/features/home/components/HeroSection.tsx";
 import { CategorySection } from "@/features/home/components/CategorySection.tsx";
 import { BestSellersSection } from "@/features/home/components/BestSellersSection.tsx";
+import { RecentlyViewedSection } from "@/features/home/components/RecentlyViewedSection.tsx";
 import { ValuePropsSection } from "@/features/home/components/ValuePropsSection.tsx";
 import { useHomeAddToCart } from "@/features/home/hooks/useHomeAddToCart.ts";
 import { useHomeBestsellersQuery } from "@/features/home/hooks/useHomeCatalog.ts";
@@ -21,6 +22,7 @@ export function HomePage() {
       />
       <CategorySection />
       <BestSellersSection onAddToCart={addToCart} isAdding={isAdding} />
+      <RecentlyViewedSection onAddToCart={addToCart} isAdding={isAdding} />
       <ValuePropsSection />
     </div>
   );

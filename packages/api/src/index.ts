@@ -13,6 +13,7 @@ export {
 export {
   session,
   createSession,
+  hasActiveSession,
   type Session,
   type TokenPair,
 } from "./session";
@@ -63,6 +64,14 @@ export {
   type CartAddPayload,
   type StorefrontEventMap,
 } from "./events";
+export {
+  RECENTLY_VIEWED_STORAGE_KEY,
+  RECENTLY_VIEWED_MAX_ITEMS,
+  readRecentlyViewedIds,
+  recordRecentlyViewedId,
+  clearRecentlyViewedIds,
+  subscribeRecentlyViewedIds,
+} from "./recently-viewed";
 
 // Re-export standard DTO types from schema.d.ts
 import type { components } from "./generated/schema";

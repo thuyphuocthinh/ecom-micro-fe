@@ -54,6 +54,12 @@ function buildCommonFilterQuery(
 
 function buildProductsQuery(params: ProductFilterParams): ProductsQuery {
   const query: ProductsQuery = buildCommonFilterQuery(params);
+  if (params.ids && params.ids.length > 0) {
+    const normalizedIds = Array.from(
+      new Set(params.ids.map((id) => id.trim()).filter(Boolean)),
+    );
+    if (normalizedIds.length > 0) query.ids = normalizedIds;
+  }
   if (params.categoryId) query.categoryId = params.categoryId;
   if (params.sort) query.sort = params.sort;
   if (params.cursor) query.cursor = params.cursor;
@@ -103,5 +109,42 @@ export const productService = {
       signal: options?.signal,
     });
     return res.data as Product;
+  },
+
+  async getProductsByIds(
+    ids: readonly string[],
+    options?: ProductRequestOptions,
+  ): Promise<Product[]> {
+    if (ids.length === 0) return [];
+    const res = await this.getProducts(
+      { ids: [...ids], limit: ids.length },
+      options,
+    );
+    return res.data ?? [];
+  },
+
+  async getRecentlyViewed(
+    limit = 8,
+    options?: ProductRequestOptions,
+  ): Promise<Product[]> {
+    const res = await api.get("/catalog/recently-viewed", {
+      query: { limit },
+      signal: options?.signal,
+      silent: true,
+    });
+    return (res.data ?? []) as Product[];
+  },
+
+  async recordRecentlyViewed(productId: string): Promise<void> {
+    await api.post("/catalog/recently-viewed", {
+      body: { productId },
+      silent: true,
+    });
+  },
+
+  async clearRecentlyViewed(): Promise<void> {
+    await api.delete("/catalog/recently-viewed", {
+      silent: true,
+    });
   },
 };

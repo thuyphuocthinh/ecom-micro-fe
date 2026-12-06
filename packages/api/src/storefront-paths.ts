@@ -10,7 +10,7 @@ import type {
   ProductReviewsResponse,
   ReviewSortOption,
 } from "@ecom/types";
-import type { operations } from "./generated/schema";
+import type { components, operations } from "./generated/schema";
 
 export type ProductSortOptionDto =
   "newest" | "price_asc" | "price_desc" | "rating_desc" | "relevance";
@@ -393,6 +393,63 @@ export interface StorefrontPaths {
         > & {
           sort?: ProductSortOptionDto;
           minRating?: number;
+          ids?: string | string[];
+        };
+      };
+    };
+  };
+
+  "/api/v1/catalog/recently-viewed": {
+    get: {
+      parameters?: {
+        query?: {
+          limit?: number;
+        };
+      };
+      responses: {
+        200: {
+          content: {
+            "application/json": Array<
+              components["schemas"]["ProductResponseDto"] & {
+                ratingAvg?: number;
+                reviewCount?: number;
+              }
+            >;
+          };
+        };
+      };
+    };
+    post: {
+      requestBody: {
+        content: {
+          "application/json": { productId: string };
+        };
+      };
+      responses: {
+        204: {
+          content?: never;
+        };
+      };
+    };
+    delete: {
+      responses: {
+        204: {
+          content?: never;
+        };
+      };
+    };
+  };
+
+  "/api/v1/catalog/recently-viewed/sync": {
+    post: {
+      requestBody: {
+        content: {
+          "application/json": { productIds: string[] };
+        };
+      };
+      responses: {
+        204: {
+          content?: never;
         };
       };
     };

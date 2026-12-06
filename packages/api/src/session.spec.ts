@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createSession } from "./session";
+import { createSession, hasActiveSession } from "./session";
 
 function fakeStorage() {
   const data = new Map<string, string>();
@@ -156,6 +156,25 @@ describe("session", () => {
       ).not.toThrow();
       expect(session.getAccessToken()).toBe("A");
       expect(after).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("hasActiveSession", () => {
+    it("checks window and access/refresh token presence", () => {
+      vi.stubGlobal("window", new EventTarget());
+      vi.stubGlobal("localStorage", fakeStorage());
+      const custom = createSession();
+
+      expect(hasActiveSession(custom)).toBe(false);
+      custom.set({ accessToken: "access", refreshToken: "refresh" });
+      expect(hasActiveSession(custom)).toBe(true);
+
+      custom.clear();
+      expect(hasActiveSession(custom)).toBe(false);
+
+      vi.stubGlobal("window", undefined);
+      custom.set({ accessToken: "access", refreshToken: "refresh" });
+      expect(hasActiveSession(custom)).toBe(false);
     });
   });
 });
