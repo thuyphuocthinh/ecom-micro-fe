@@ -8,3 +8,4 @@ export * from "./support.service.ts";
 export * from "./user.service.ts";
 export * from "./notification.service.ts";
 export * from "./voucher.service.ts";
+export * from "./review.service.ts";

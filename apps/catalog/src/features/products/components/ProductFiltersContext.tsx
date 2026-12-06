@@ -9,6 +9,7 @@ export interface ProductFiltersContextValue {
   onPriceRangeChange: (range: { minPrice?: number; maxPrice?: number }) => void;
   onInStockChange: (inStock: boolean) => void;
   onOnSaleChange: (onSale: boolean) => void;
+  onMinRatingChange?: (minRating: number | undefined) => void;
   onClearAll: () => void;
 }
 

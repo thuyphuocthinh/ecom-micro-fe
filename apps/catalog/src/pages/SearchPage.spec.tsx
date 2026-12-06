@@ -280,6 +280,33 @@ describe("SearchPage Integration (AC-1 to AC-9)", () => {
     );
   });
 
+  it("updates URL and active chip when toggling Từ 4 sao trở lên and selecting Đánh giá cao nhất", async () => {
+    const user = userEvent.setup();
+    renderSearchPage();
+
+    await waitFor(() => {
+      expect(screen.getByText("iPhone 15 Pro Max")).toBeInTheDocument();
+    });
+
+    const ratingCheckboxes = screen.getAllByLabelText("Từ 4 sao trở lên");
+    await user.click(ratingCheckboxes[0]);
+
+    expect(screen.getByTestId("location-search")).toHaveTextContent(
+      "minRating=4",
+    );
+    expect(
+      screen.getByRole("button", { name: "Bỏ lọc Từ 4 sao trở lên" }),
+    ).toBeInTheDocument();
+
+    const sortTrigger = screen.getByLabelText("Sắp xếp:");
+    await user.click(sortTrigger);
+    await user.click(screen.getByRole("option", { name: "Đánh giá cao nhất" }));
+
+    expect(screen.getByTestId("location-search")).toHaveTextContent(
+      "sort=rating_desc",
+    );
+  });
+
   it("renders empty state and allows resetting filters (AC-8)", async () => {
     vi.mocked(productService.getProducts).mockResolvedValueOnce({
       data: [],

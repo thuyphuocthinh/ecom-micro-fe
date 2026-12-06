@@ -5,3 +5,4 @@ export * from "./useProductDetailQuery.ts";
 export * from "./useRelatedProductsQuery.ts";
 export * from "./useSearchFilterParams.ts";
 export * from "./useProductAddToCart.ts";
+export * from "./useProductReviewsQuery.ts";

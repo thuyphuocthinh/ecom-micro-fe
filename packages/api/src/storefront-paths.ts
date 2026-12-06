@@ -1,10 +1,22 @@
 import type {
+  CreateReviewInput,
+  CreateReviewResponse,
   MarkAllNotificationsReadResponse,
   MarkNotificationReadResponse,
   NotificationCategory,
   NotificationItem,
   NotificationUnreadCountResponse,
+  OrderReviewStatusResponse,
+  ProductReviewsResponse,
+  ReviewSortOption,
 } from "@ecom/types";
+import type { operations } from "./generated/schema";
+
+export type ProductSortOptionDto =
+  "newest" | "price_asc" | "price_desc" | "rating_desc" | "relevance";
+
+type GeneratedGetProductsOp = operations["ProductController_getProducts"];
+type GeneratedGetFacetsOp = operations["ProductController_getFacets"];
 
 export type SupportTicketCategoryDto =
   "ORDER_ISSUE" | "RETURN_REFUND" | "PAYMENT" | "PRODUCT_INQUIRY" | "OTHER";
@@ -365,6 +377,85 @@ export interface StorefrontPaths {
         200: {
           content: {
             "application/json": MarkAllNotificationsReadResponse;
+          };
+        };
+      };
+    };
+  };
+
+  // ── Catalog Search Extensions (minRating & rating_desc) ────────────────
+  "/api/v1/catalog/products": {
+    get: Omit<GeneratedGetProductsOp, "parameters"> & {
+      parameters: {
+        query?: Omit<
+          NonNullable<GeneratedGetProductsOp["parameters"]["query"]>,
+          "sort"
+        > & {
+          sort?: ProductSortOptionDto;
+          minRating?: number;
+        };
+      };
+    };
+  };
+
+  "/api/v1/catalog/products/facets": {
+    get: Omit<GeneratedGetFacetsOp, "parameters"> & {
+      parameters: {
+        query?: NonNullable<GeneratedGetFacetsOp["parameters"]["query"]> & {
+          minRating?: number;
+        };
+      };
+    };
+  };
+
+  // ── Product Reviews & Ratings ──────────────────────────────────────────
+  "/api/v1/reviews": {
+    post: {
+      requestBody: {
+        content: {
+          "application/json": CreateReviewInput;
+        };
+      };
+      responses: {
+        201: {
+          content: {
+            "application/json": CreateReviewResponse;
+          };
+        };
+      };
+    };
+  };
+
+  "/api/v1/reviews/orders/{orderId}": {
+    parameters: { path: { orderId: string } };
+    get: {
+      parameters: { path: { orderId: string } };
+      responses: {
+        200: {
+          content: {
+            "application/json": OrderReviewStatusResponse;
+          };
+        };
+      };
+    };
+  };
+
+  "/api/v1/products/{productId}/reviews": {
+    parameters: { path: { productId: string } };
+    get: {
+      parameters: {
+        path: { productId: string };
+        query?: {
+          rating?: number;
+          sort?: ReviewSortOption;
+          cursor?: string;
+          limit?: number;
+        };
+      };
+      responses: {
+        200: {
+          content: {
+            "application/json": ProductReviewsResponse;
           };
         };
       };

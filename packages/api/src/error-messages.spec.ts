@@ -52,6 +52,7 @@ const CUSTOMER_CODES = [
   "CAT-010",
   "CAT-017",
   "CAT-018",
+  ...["000", "001", "002", "003", "004", "005"].map((n) => `REV-${n}`),
 ];
 
 // Administration only: a customer does not meet them, so they get the sentence for their status

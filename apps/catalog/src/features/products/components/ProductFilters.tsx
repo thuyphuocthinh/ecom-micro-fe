@@ -29,6 +29,7 @@ export function ProductFilters({
       onPriceRangeChange: values.onPriceRangeChange,
       onInStockChange: values.onInStockChange,
       onOnSaleChange: values.onOnSaleChange,
+      onMinRatingChange: values.onMinRatingChange,
       onClearAll: values.onClearAll,
     }),
     [
@@ -39,6 +40,7 @@ export function ProductFilters({
       values.onPriceRangeChange,
       values.onInStockChange,
       values.onOnSaleChange,
+      values.onMinRatingChange,
       values.onClearAll,
     ],
   );
@@ -84,9 +86,10 @@ function ProductFiltersPriceRange() {
   );
 }
 
-// Subcomponent: Status (InStock & OnSale)
+// Subcomponent: Status (InStock, OnSale & MinRating)
 function ProductFiltersStatus() {
-  const { filters, onInStockChange, onOnSaleChange } = useProductFilters();
+  const { filters, onInStockChange, onOnSaleChange, onMinRatingChange } =
+    useProductFilters();
   return (
     <fieldset className="border-0 p-0 m-0 flex flex-col gap-2.5">
       <legend className="font-head font-bold text-lg text-ink mb-1.5 p-0">
@@ -102,6 +105,13 @@ function ProductFiltersStatus() {
         checked={filters.onSale === true || filters.onSale === "true"}
         onChange={(e) => onOnSaleChange(e.target.checked)}
       />
+      {onMinRatingChange && (
+        <Checkbox
+          label="Từ 4 sao trở lên"
+          checked={(filters.minRating ?? 0) >= 4}
+          onChange={(e) => onMinRatingChange(e.target.checked ? 4 : undefined)}
+        />
+      )}
     </fieldset>
   );
 }
@@ -116,7 +126,8 @@ function ProductFiltersReset() {
     filters.inStock === true ||
     filters.inStock === "true" ||
     filters.onSale === true ||
-    filters.onSale === "true",
+    filters.onSale === "true" ||
+    filters.minRating !== undefined,
   );
   if (!hasActiveFilters) return null;
 

@@ -28,6 +28,8 @@ export interface ProductDetail {
   categoryId: string;
   minPrice: number;
   inStock: boolean;
+  ratingAvg?: number;
+  reviewCount?: number;
   skus: Array<{
     id: string;
     skuCode: string;

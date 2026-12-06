@@ -17,6 +17,7 @@ export const queryKeys = {
   notifications: sharedKeys.notifications,
   locations: sharedKeys.locations,
   orders: sharedKeys.orders,
+  reviews: sharedKeys.reviews,
   catalog: {
     all: sharedKeys.products.all,
     bestsellers: sharedKeys.products.bestsellers,

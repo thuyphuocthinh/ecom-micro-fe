@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useParams, Link } from "react-router";
 import { Button, Card, Spinner, Tag } from "@ecom/ui";
 import { toast } from "sonner";
+import type { OrderItem } from "@/types";
 import { Icon } from "@/components/common/Icon.tsx";
 import {
   CancelOrderModal,
@@ -9,10 +10,13 @@ import {
   OrderPaymentCard,
   OrderShippingCard,
   OrderTrackingTimeline,
+  WriteReviewModal,
 } from "@/features/orders/components";
 import {
   useOrderDetailQuery,
   useCancelOrderMutation,
+  useOrderReviewStatusQuery,
+  useCreateReviewMutation,
 } from "@/features/orders/hooks";
 import {
   getCancelledBannerMessage,
@@ -28,10 +32,26 @@ import {
 export function OrderDetailPage() {
   const { id } = useParams<{ id: string }>();
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
+  const [reviewTargetItem, setReviewTargetItem] = useState<OrderItem | null>(
+    null,
+  );
 
   const { data: order, isLoading, isError } = useOrderDetailQuery(id);
+  const { data: reviewStatus } = useOrderReviewStatusQuery(
+    order?.id,
+    order?.status === "DELIVERED",
+  );
 
   const cancelMutation = useCancelOrderMutation();
+  const createReviewMutation = useCreateReviewMutation();
+
+  const reviewStatusMap = useMemo(
+    () =>
+      reviewStatus
+        ? new Map(reviewStatus.items.map((entry) => [entry.skuId, entry]))
+        : undefined,
+    [reviewStatus],
+  );
 
   const handleOpenCancel = () => setIsCancelModalOpen(true);
   const handleCloseCancel = () => setIsCancelModalOpen(false);
@@ -198,6 +218,8 @@ export function OrderDetailPage() {
           total={order.total}
           discountAmount={discountAmount}
           voucherCode={order.voucherCode}
+          reviewStatusMap={reviewStatusMap}
+          onReviewItem={setReviewTargetItem}
         />
 
         {/* Right Column: Shipping & Payment */}
@@ -220,6 +242,22 @@ export function OrderDetailPage() {
         shouldRefund={order.paymentStatus === "PAID"}
         onClose={handleCloseCancel}
         onConfirm={handleConfirmCancel}
+      />
+
+      <WriteReviewModal
+        isOpen={Boolean(reviewTargetItem)}
+        orderId={order.id}
+        item={reviewTargetItem}
+        isPending={createReviewMutation.isPending}
+        onClose={() => setReviewTargetItem(null)}
+        onSubmit={async (payload) => {
+          try {
+            await createReviewMutation.mutateAsync(payload);
+            setReviewTargetItem(null);
+          } catch {
+            // Intercepted by api.onError
+          }
+        }}
       />
     </div>
   );

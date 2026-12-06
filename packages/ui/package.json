@@ -27,6 +27,7 @@
   ],
   "exports": {
     ".": "./index.ts",
+    "./icon": "./src/Icon.tsx",
     "./theme.css": "./src/theme.css"
   },
   "scripts": {

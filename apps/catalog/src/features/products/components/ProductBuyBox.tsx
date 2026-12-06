@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { Tag, Button, buttonClasses } from "@ecom/ui";
+import { Tag, Button, Icon, buttonClasses } from "@ecom/ui";
 import type { Product, Sku } from "@/types";
 import {
   formatVnd,
@@ -49,8 +49,8 @@ export function ProductBuyBox({
   const discountBadge = formatDiscountBadge(discountPercent);
 
   // Rating & Reviews display
-  const ratingValue = product.rating ?? 4.8;
-  const reviewsCount = product.reviewsCount ?? 1240;
+  const ratingValue = product.ratingAvg ?? product.rating ?? 0;
+  const reviewsCount = product.reviewCount ?? product.reviewsCount ?? 0;
   const formattedReviews = new Intl.NumberFormat("vi-VN").format(reviewsCount);
 
   // Category URL
@@ -86,23 +86,36 @@ export function ProductBuyBox({
         </h1>
 
         {/* Rating & Reviews */}
-        <div className="flex items-center gap-2 text-muted text-[14.5px] flex-wrap">
-          <svg
-            aria-hidden="true"
-            className="size-4.5 fill-amber-400 stroke-amber-400 shrink-0"
-            viewBox="0 0 24 24"
-          >
-            <path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" />
-          </svg>
-          <span className="font-semibold text-ink tnum">
-            <span className="sr-only">Đánh giá </span>
-            {new Intl.NumberFormat("vi-VN", {
-              minimumFractionDigits: 1,
-              maximumFractionDigits: 1,
-            }).format(ratingValue)}
-          </span>
-          <span className="tnum">({formattedReviews} đánh giá)</span>
-        </div>
+        <a
+          href="#reviews"
+          onClick={(e) => {
+            const reviewsSection = document.getElementById("reviews");
+            if (reviewsSection) {
+              e.preventDefault();
+              reviewsSection.scrollIntoView({
+                behavior: "smooth",
+                block: "start",
+              });
+            }
+          }}
+          className="self-start flex items-center gap-2 text-muted text-[14.5px] flex-wrap hover:text-brand transition-colors no-underline"
+        >
+          {reviewsCount > 0 ? (
+            <>
+              <Icon name="star" size={18} className="text-warn fill-warn" />
+              <span className="font-semibold text-ink tnum">
+                <span className="sr-only">Đánh giá </span>
+                {new Intl.NumberFormat("vi-VN", {
+                  minimumFractionDigits: 1,
+                  maximumFractionDigits: 1,
+                }).format(ratingValue)}
+              </span>
+              <span className="tnum">({formattedReviews} đánh giá)</span>
+            </>
+          ) : (
+            <span>Chưa có đánh giá</span>
+          )}
+        </a>
       </div>
 
       {/* Price Display */}

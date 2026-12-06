@@ -255,4 +255,110 @@ describe("OrderDetailPage", () => {
       expect(screen.queryByText("Miễn phí")).not.toBeInTheDocument();
     });
   });
+
+  it("does not fetch review status or render Đánh giá button when order is not DELIVERED", async () => {
+    const getSpy = vi
+      .spyOn(api, "get")
+      .mockResolvedValue(mockOrderDetail as never);
+
+    renderOrderDetailPage();
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("heading", { name: /Đơn #B27C91D0/i }),
+      ).toBeInTheDocument();
+    });
+
+    expect(getSpy).not.toHaveBeenCalledWith(
+      "/reviews/orders/{orderId}",
+      expect.anything(),
+    );
+    expect(
+      screen.queryByRole("button", { name: "Đánh giá" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows review status on DELIVERED orders and submits a quick star-only review", async () => {
+    const user = userEvent.setup();
+    const deliveredOrder: OrderDetail = {
+      ...mockOrderDetail,
+      status: "DELIVERED",
+    };
+
+    vi.spyOn(api, "get").mockImplementation(async (path) => {
+      if (path === "/reviews/orders/{orderId}") {
+        return {
+          data: {
+            orderId: deliveredOrder.id,
+            orderStatus: "DELIVERED",
+            items: [
+              { skuId: "sku-1", reviewed: false, review: null },
+              {
+                skuId: "sku-2",
+                reviewed: true,
+                review: {
+                  id: "rev_99",
+                  productId: "prod_2",
+                  authorName: "Nguyễn Văn A",
+                  variantLabel: null,
+                  rating: 5,
+                  comment: null,
+                  verifiedPurchase: true,
+                  createdAt: "2026-12-06T01:00:00.000Z",
+                },
+              },
+              { skuId: "sku-3", reviewed: false, review: null },
+            ],
+          },
+          replayed: false,
+        } as never;
+      }
+      return deliveredOrder as never;
+    });
+
+    const postSpy = vi.spyOn(api, "post").mockResolvedValue({
+      data: {
+        review: {
+          id: "rev_100",
+          productId: "prod_1",
+          authorName: "Nguyễn Văn A",
+          variantLabel: null,
+          rating: 4,
+          comment: null,
+          verifiedPurchase: true,
+          createdAt: "2026-12-06T02:00:00.000Z",
+        },
+        ratingAvg: 4,
+        reviewCount: 1,
+      },
+      replayed: false,
+    } as never);
+
+    renderOrderDetailPage();
+
+    await waitFor(() => {
+      expect(screen.getByText("Đã đánh giá · 5★")).toBeInTheDocument();
+    });
+
+    const reviewButtons = screen.getAllByRole("button", { name: "Đánh giá" });
+    expect(reviewButtons).toHaveLength(2);
+    await user.click(reviewButtons[0]);
+
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toBeInTheDocument();
+
+    await user.click(screen.getByRole("radio", { name: /4 sao/ }));
+    await user.click(screen.getByRole("button", { name: "Gửi đánh giá" }));
+
+    await waitFor(() => {
+      expect(postSpy).toHaveBeenCalledWith("/reviews", {
+        body: {
+          orderId: deliveredOrder.id,
+          skuId: "sku-1",
+          rating: 4,
+          comment: undefined,
+        },
+      });
+    });
+  });
 });

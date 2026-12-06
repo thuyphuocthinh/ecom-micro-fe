@@ -14,7 +14,7 @@ type ProductFacetsQuery = NonNullable<
 
 type CommonFilterQuery = Pick<
   ProductsQuery,
-  "search" | "minPrice" | "maxPrice" | "inStock" | "onSale"
+  "search" | "minPrice" | "maxPrice" | "inStock" | "onSale" | "minRating"
 >;
 
 function isValidPrice(value: unknown): value is number {
@@ -23,6 +23,15 @@ function isValidPrice(value: unknown): value is number {
 
 function isPositiveInt(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value) && value > 0;
+}
+
+function isValidMinRating(value: unknown): value is number {
+  return (
+    typeof value === "number" &&
+    Number.isFinite(value) &&
+    value >= 1 &&
+    value <= 5
+  );
 }
 
 function isFlagEnabled(value: boolean | "true" | undefined): boolean {
@@ -39,6 +48,7 @@ function buildCommonFilterQuery(
   if (isValidPrice(params.maxPrice)) query.maxPrice = params.maxPrice;
   if (isFlagEnabled(params.inStock)) query.inStock = "true";
   if (isFlagEnabled(params.onSale)) query.onSale = "true";
+  if (isValidMinRating(params.minRating)) query.minRating = params.minRating;
   return query;
 }
 

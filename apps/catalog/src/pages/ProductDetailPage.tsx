@@ -15,6 +15,7 @@ import {
 } from "@/features/products/components/ProductGallery.tsx";
 import { ProductBuyBox } from "@/features/products/components/ProductBuyBox.tsx";
 import { ProductSpecs } from "@/features/products/components/ProductSpecs.tsx";
+import { ProductReviewsSection } from "@/features/products/components/ProductReviewsSection.tsx";
 import { ProductRelatedSection } from "@/features/products/components/ProductRelatedSection.tsx";
 import { ProductDetailSkeleton } from "@/features/products/components/ProductDetailSkeleton.tsx";
 import { ProductNotFound } from "@/features/products/components/ProductNotFound.tsx";
@@ -243,6 +244,9 @@ export function ProductDetailPage() {
 
         {/* Description & Specs Section */}
         <ProductSpecs description={product.description} specs={specs} />
+
+        {/* Verified Purchase Reviews Section */}
+        <ProductReviewsSection productId={product.id} />
 
         {/* Related Products Section */}
         <ProductRelatedSection

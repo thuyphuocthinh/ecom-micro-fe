@@ -16,4 +16,5 @@ export const queryKeys = {
     related: sharedKeys.products.related,
   },
   categories: sharedKeys.categories,
+  reviews: sharedKeys.reviews,
 } as const;

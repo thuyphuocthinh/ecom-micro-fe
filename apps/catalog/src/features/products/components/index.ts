@@ -17,3 +17,4 @@ export * from "./ProductSpecs.tsx";
 export * from "./ProductRelatedSection.tsx";
 export * from "./ProductNotFound.tsx";
 export * from "./ProductDetailSkeleton.tsx";
+export * from "./ProductReviewsSection.tsx";

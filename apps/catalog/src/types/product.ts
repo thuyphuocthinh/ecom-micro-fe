@@ -1,5 +1,5 @@
 export type ProductSortOption =
-  "newest" | "price_asc" | "price_desc" | "relevance";
+  "newest" | "price_asc" | "price_desc" | "rating_desc" | "relevance";
 
 export interface Sku {
   id: string;
@@ -29,6 +29,8 @@ export interface Product {
   onSale: boolean;
   discountPercent: number;
   inStock?: boolean;
+  ratingAvg?: number;
+  reviewCount?: number;
   rating?: number;
   reviewsCount?: number;
   specs?: Record<string, string>;
@@ -43,6 +45,7 @@ export interface ProductFilterParams {
   maxPrice?: number;
   inStock?: boolean | "true";
   onSale?: boolean | "true";
+  minRating?: number;
   sort?: ProductSortOption;
   cursor?: string;
   page?: number;

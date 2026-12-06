@@ -1,6 +1,6 @@
 import { memo } from "react";
 import { Link } from "react-router";
-import { Image, Tag, Button, Tooltip } from "@ecom/ui";
+import { Image, Tag, Button, Tooltip, Icon as UiIcon } from "@ecom/ui";
 import { Icon } from "@/components/common/Icon.tsx";
 import type { Product } from "@/types";
 import {
@@ -24,6 +24,8 @@ function ProductCardComponent({
   isAdding = false,
 }: ProductCardProps) {
   const isOutOfStock = product.inStock === false;
+  const ratingAvg = product.ratingAvg ?? product.rating ?? 0;
+  const reviewCount = product.reviewCount ?? product.reviewsCount ?? 0;
   const priceLabel = formatProductPriceLabel(
     product.minPrice,
     product.skus?.length || 1,
@@ -107,21 +109,21 @@ function ProductCardComponent({
         </div>
 
         {/* Rating & Reviews */}
-        <div className="mt-1 flex items-center gap-1.5 text-[13.5px] text-muted">
-          <svg
-            className="size-4 fill-[#f2a900] stroke-[#f2a900] shrink-0"
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-          >
-            <path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" />
-          </svg>
-          <span className="tnum font-medium text-ink">
-            <span className="sr-only">Đánh giá </span>4.8
-          </span>
-          <span className="tnum" aria-hidden="true">
-            (120)
-          </span>
-        </div>
+        {reviewCount > 0 && (
+          <div className="mt-1 flex items-center gap-1.5 text-[13.5px] text-muted">
+            <UiIcon name="star" size={16} className="text-warn fill-warn" />
+            <span className="tnum font-medium text-ink">
+              <span className="sr-only">Đánh giá </span>
+              {new Intl.NumberFormat("vi-VN", {
+                minimumFractionDigits: 1,
+                maximumFractionDigits: 1,
+              }).format(ratingAvg)}
+            </span>
+            <span className="tnum" aria-hidden="true">
+              ({reviewCount})
+            </span>
+          </div>
+        )}
 
         {/* Action Button */}
         <div className="mt-3">
@@ -170,6 +172,8 @@ export const ProductCard = memo(
     prev.product.inStock === next.product.inStock &&
     prev.product.onSale === next.product.onSale &&
     prev.product.discountPercent === next.product.discountPercent &&
+    prev.product.ratingAvg === next.product.ratingAvg &&
+    prev.product.reviewCount === next.product.reviewCount &&
     prev.categoryName === next.categoryName &&
     prev.isAdding === next.isAdding &&
     prev.onAddToCart === next.onAddToCart,

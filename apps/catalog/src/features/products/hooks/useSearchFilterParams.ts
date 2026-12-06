@@ -9,6 +9,14 @@ function parsePriceParam(raw: string | null): number | undefined {
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : undefined;
 }
 
+function parseMinRatingParam(raw: string | null): number | undefined {
+  if (!raw?.trim()) return undefined;
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) && parsed >= 1 && parsed <= 5
+    ? parsed
+    : undefined;
+}
+
 function setOrDeleteParam(
   params: URLSearchParams,
   key: string,
@@ -27,6 +35,7 @@ export function useSearchFilterParams() {
   const currentMaxPrice = parsePriceParam(searchParams.get("maxPrice"));
   const currentInStock = searchParams.get("inStock") === "true";
   const currentOnSale = searchParams.get("onSale") === "true";
+  const currentMinRating = parseMinRatingParam(searchParams.get("minRating"));
   const currentSort =
     (searchParams.get("sort") as ProductSortOption) || "newest";
 
@@ -39,8 +48,16 @@ export function useSearchFilterParams() {
       maxPrice: currentMaxPrice,
       inStock: currentInStock ? "true" : undefined,
       onSale: currentOnSale ? "true" : undefined,
+      minRating: currentMinRating,
     }),
-    [trimmedQ, currentMinPrice, currentMaxPrice, currentInStock, currentOnSale],
+    [
+      trimmedQ,
+      currentMinPrice,
+      currentMaxPrice,
+      currentInStock,
+      currentOnSale,
+      currentMinRating,
+    ],
   );
 
   const hasActiveFilters = Boolean(
@@ -49,14 +66,16 @@ export function useSearchFilterParams() {
     currentMinPrice !== undefined ||
     currentMaxPrice !== undefined ||
     currentInStock ||
-    currentOnSale,
+    currentOnSale ||
+    currentMinRating !== undefined,
   );
 
   const activeFiltersCount =
     Number(Boolean(currentCategory)) +
     Number(currentMinPrice !== undefined || currentMaxPrice !== undefined) +
     Number(currentInStock) +
-    Number(currentOnSale);
+    Number(currentOnSale) +
+    Number(currentMinRating !== undefined);
 
   const priceChipLabel = formatPriceRangeLabel(
     currentMinPrice,
@@ -113,6 +132,18 @@ export function useSearchFilterParams() {
     [updateParams],
   );
 
+  const handleMinRatingChange = useCallback(
+    (minRating: number | undefined) =>
+      updateParams((next) =>
+        setOrDeleteParam(
+          next,
+          "minRating",
+          minRating !== undefined ? String(minRating) : undefined,
+        ),
+      ),
+    [updateParams],
+  );
+
   const handleSortChange = useCallback(
     (sort: ProductSortOption) =>
       updateParams((next) =>
@@ -143,6 +174,7 @@ export function useSearchFilterParams() {
     currentMaxPrice,
     currentInStock,
     currentOnSale,
+    currentMinRating,
     currentSort,
     facetFilters,
     hasActiveFilters,
@@ -152,6 +184,7 @@ export function useSearchFilterParams() {
     handlePriceRangeChange,
     handleInStockChange,
     handleOnSaleChange,
+    handleMinRatingChange,
     handleSortChange,
     handleClearAllFilters,
     handleRemoveQuery,

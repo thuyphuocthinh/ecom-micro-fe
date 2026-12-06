@@ -53,6 +53,7 @@ export type {
   AiUploadedImageDto,
   AiChatSessionScopeDto,
   AiChatSessionSummaryDto,
+  ProductSortOptionDto,
   StorefrontPaths,
 } from "./storefront-paths";
 export { readEventStream, type ServerSentEvent } from "./event-stream";
@@ -66,7 +67,10 @@ export {
 // Re-export standard DTO types from schema.d.ts
 import type { components } from "./generated/schema";
 
-export type ProductDto = components["schemas"]["ProductResponseDto"];
+export type ProductDto = components["schemas"]["ProductResponseDto"] & {
+  ratingAvg?: number;
+  reviewCount?: number;
+};
 export type SkuDto = components["schemas"]["SkuResponseDto"];
 export type CategoryDto = components["schemas"]["CategoryResponseDto"];
 export type CategoryFacetDto =

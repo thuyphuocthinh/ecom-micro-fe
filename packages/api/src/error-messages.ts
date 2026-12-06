@@ -149,6 +149,14 @@ export const MESSAGES: Record<string, string> = {
     "Không thể gửi thông báo cho voucher đang tạm ngưng hoặc đã hết hạn.",
   "NTF-003":
     "Thông báo cho voucher này vừa được gửi gần đây. Hãy chờ ít phút trước khi gửi lại.",
+
+  // Product Reviews
+  "REV-000": "Thông tin đánh giá chưa hợp lệ. Hãy kiểm tra lại.",
+  "REV-001": "Không tìm thấy sản phẩm trong đơn hàng của bạn.",
+  "REV-002": "Chỉ đơn hàng đã giao thành công mới có thể đánh giá.",
+  "REV-003": "Bạn đã đánh giá sản phẩm này trong đơn hàng rồi.",
+  "REV-004": "Sản phẩm này hiện không còn mở đánh giá.",
+  "REV-005": "Số sao đánh giá phải từ 1 đến 5 sao.",
 };
 
 /** Why a voucher cannot be used now (VOU-002), as `errors.reason` says. */

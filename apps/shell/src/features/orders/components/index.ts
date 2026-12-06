@@ -7,3 +7,4 @@ export * from "./OrderTrackingTimeline.tsx";
 export * from "./OrderItemsList.tsx";
 export * from "./OrderShippingCard.tsx";
 export * from "./OrderPaymentCard.tsx";
+export * from "./WriteReviewModal.tsx";

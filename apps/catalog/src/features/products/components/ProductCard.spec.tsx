@@ -165,4 +165,28 @@ describe("ProductCard (AC-2)", () => {
       screen.getByText("Tai nghe không dây Bluetooth Aero 2"),
     ).toBeInTheDocument();
   });
+
+  it("shows real ratingAvg and reviewCount when reviewCount > 0, and hides rating when 0", () => {
+    const { rerender } = render(
+      <MemoryRouter>
+        <ProductCard
+          product={{ ...mockProduct, ratingAvg: 4.8, reviewCount: 25 }}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText("4,8")).toBeInTheDocument();
+    expect(screen.getByText("(25)")).toBeInTheDocument();
+
+    rerender(
+      <MemoryRouter>
+        <ProductCard
+          product={{ ...mockProduct, ratingAvg: 0, reviewCount: 0 }}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(screen.queryByText("(25)")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Đánh giá/i)).not.toBeInTheDocument();
+  });
 });

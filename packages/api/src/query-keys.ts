@@ -86,4 +86,13 @@ export const queryKeys = {
     unreadCount: () =>
       [...queryKeys.notifications.all, "unread-count"] as const,
   },
+  reviews: {
+    all: ["reviews"] as const,
+    product: (
+      productId: string | undefined,
+      filters: Record<string, unknown> | object = {},
+    ) => [...queryKeys.reviews.all, "product", productId, filters] as const,
+    order: (orderId: string | undefined) =>
+      [...queryKeys.reviews.all, "order", orderId] as const,
+  },
 } as const;

@@ -35,10 +35,12 @@ export function SearchPage() {
     priceChipLabel,
     currentInStock,
     currentOnSale,
+    currentMinRating,
     handleCategoryChange,
     handlePriceRangeChange,
     handleInStockChange,
     handleOnSaleChange,
+    handleMinRatingChange,
     handleSortChange,
     handleClearAllFilters,
     handleRemoveQuery,
@@ -95,6 +97,7 @@ export function SearchPage() {
       onPriceRangeChange: handlePriceRangeChange,
       onInStockChange: handleInStockChange,
       onOnSaleChange: handleOnSaleChange,
+      onMinRatingChange: handleMinRatingChange,
       onClearAll: handleClearAllFilters,
     }),
     [
@@ -105,6 +108,7 @@ export function SearchPage() {
       handlePriceRangeChange,
       handleInStockChange,
       handleOnSaleChange,
+      handleMinRatingChange,
       handleClearAllFilters,
     ],
   );
@@ -183,6 +187,7 @@ export function SearchPage() {
         priceChipLabel={priceChipLabel}
         currentInStock={currentInStock}
         currentOnSale={currentOnSale}
+        currentMinRating={currentMinRating}
         onRemoveQuery={handleRemoveQuery}
         onRemoveCategory={() => handleCategoryChange(undefined)}
         onRemovePrice={() =>
@@ -193,6 +198,7 @@ export function SearchPage() {
         }
         onRemoveInStock={() => handleInStockChange(false)}
         onRemoveOnSale={() => handleOnSaleChange(false)}
+        onRemoveMinRating={() => handleMinRatingChange(undefined)}
         onClearAll={handleClearAllFilters}
       />
 

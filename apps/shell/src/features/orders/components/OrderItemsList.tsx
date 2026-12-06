@@ -1,4 +1,5 @@
-import { Card, Image } from "@ecom/ui";
+import { Button, Card, Image, Tag } from "@ecom/ui";
+import type { OrderItemReviewStatus } from "@ecom/types";
 import { Icon } from "@/components/common/Icon.tsx";
 import type { OrderItem } from "@/types";
 import { formatVnd } from "../utils/order-format.ts";
@@ -10,6 +11,8 @@ export interface OrderItemsListProps {
   total: number;
   discountAmount?: number;
   voucherCode?: string | null;
+  reviewStatusMap?: ReadonlyMap<string, OrderItemReviewStatus>;
+  onReviewItem?: (item: OrderItem) => void;
 }
 
 export function OrderItemsList({
@@ -19,6 +22,8 @@ export function OrderItemsList({
   total,
   discountAmount = 0,
   voucherCode = null,
+  reviewStatusMap,
+  onReviewItem,
 }: OrderItemsListProps) {
   const formattedSubtotal = formatVnd(subtotal);
   const formattedShipping =
@@ -86,9 +91,34 @@ export function OrderItemsList({
                 </p>
               </div>
 
-              <span className="font-semibold text-ink text-[15px] tnum shrink-0">
-                {itemTotalFormatted}
-              </span>
+              <div className="flex flex-col items-end gap-1.5 shrink-0">
+                <span className="font-semibold text-ink text-[15px] tnum">
+                  {itemTotalFormatted}
+                </span>
+                {reviewStatusMap &&
+                  (() => {
+                    const entry = reviewStatusMap.get(item.skuId);
+                    if (!entry) return null;
+                    if (entry.reviewed) {
+                      return (
+                        <Tag tone="ok" className="text-xs">
+                          Đã đánh giá · {entry.review?.rating ?? 5}★
+                        </Tag>
+                      );
+                    }
+                    if (!onReviewItem) return null;
+                    return (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => onReviewItem(item)}
+                      >
+                        Đánh giá
+                      </Button>
+                    );
+                  })()}
+              </div>
             </li>
           );
         })}

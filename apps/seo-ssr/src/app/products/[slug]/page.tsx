@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import { Icon } from "@ecom/ui/icon";
 import {
   fetchProductByIdentifier,
   fetchCategoryByIdentifier,
@@ -113,6 +114,8 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
     compareAtPrice && compareAtPrice > price
       ? Math.round(((compareAtPrice - price) / compareAtPrice) * 100)
       : null;
+  const ratingAvg = product.ratingAvg ?? 0;
+  const reviewCount = product.reviewCount ?? 0;
 
   // Schema.org Product JSON-LD structured data
   const jsonLd = {
@@ -122,6 +125,17 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
     image: product.thumbnail ? [product.thumbnail] : [],
     description: product.description || product.name,
     sku: activeSku?.skuCode || product.id,
+    ...(reviewCount > 0 && ratingAvg > 0
+      ? {
+          aggregateRating: {
+            "@type": "AggregateRating",
+            ratingValue: Number(ratingAvg.toFixed(1)),
+            reviewCount,
+            bestRating: 5,
+            worstRating: 1,
+          },
+        }
+      : {}),
     offers: {
       "@type": "Offer",
       url: `${SITE_URL}/products/${product.slug || product.id}`,
@@ -226,6 +240,15 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
               <h1 className="text-2xl sm:text-3xl font-head font-bold text-ink mt-1">
                 {product.name}
               </h1>
+              {reviewCount > 0 && (
+                <div className="mt-2 flex items-center gap-1.5 text-sm text-muted">
+                  <Icon name="star" size={16} className="text-warn fill-warn" />
+                  <span className="font-semibold text-ink tnum">
+                    {ratingAvg.toFixed(1)}
+                  </span>
+                  <span className="tnum">({reviewCount} đánh giá)</span>
+                </div>
+              )}
             </div>
 
             {/* Price Box */}

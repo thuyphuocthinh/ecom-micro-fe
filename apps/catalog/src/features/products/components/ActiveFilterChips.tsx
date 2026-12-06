@@ -8,11 +8,13 @@ export interface ActiveFilterChipsProps {
   priceChipLabel?: string | null;
   currentInStock?: boolean;
   currentOnSale?: boolean;
+  currentMinRating?: number;
   onRemoveQuery: () => void;
   onRemoveCategory: () => void;
   onRemovePrice: () => void;
   onRemoveInStock: () => void;
   onRemoveOnSale: () => void;
+  onRemoveMinRating?: () => void;
   onClearAll?: () => void;
 }
 
@@ -26,18 +28,21 @@ export function ActiveFilterChips({
   priceChipLabel,
   currentInStock,
   currentOnSale,
+  currentMinRating,
   onRemoveQuery,
   onRemoveCategory,
   onRemovePrice,
   onRemoveInStock,
   onRemoveOnSale,
+  onRemoveMinRating,
 }: ActiveFilterChipsProps) {
   const hasActiveFilters = Boolean(
     currentQ?.trim() ||
     currentCategory ||
     priceChipLabel ||
     currentInStock ||
-    currentOnSale,
+    currentOnSale ||
+    currentMinRating !== undefined,
   );
 
   if (!hasActiveFilters) return null;
@@ -113,6 +118,20 @@ export function ActiveFilterChips({
           aria-label="Bỏ lọc Chỉ sản phẩm còn hàng"
         >
           <span>Còn hàng</span>
+          <Icon name="x" size={14} />
+        </Button>
+      )}
+
+      {currentMinRating !== undefined && onRemoveMinRating && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={onRemoveMinRating}
+          className={CHIP_CLASS}
+          aria-label={`Bỏ lọc Từ ${currentMinRating} sao trở lên`}
+        >
+          <span>Từ {currentMinRating}★ trở lên</span>
           <Icon name="x" size={14} />
         </Button>
       )}
