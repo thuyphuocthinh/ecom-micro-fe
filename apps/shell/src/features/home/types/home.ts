@@ -34,9 +34,13 @@ export interface HomeCategory extends HomeCategoryDecoration {
   description?: string;
 }
 
+export type ValuePropTone = "brand" | "ok" | "warn";
+
 export interface ValueProp {
   id: string;
   title: string;
   description: string;
   iconName: IconName;
+  badge: string;
+  tone: ValuePropTone;
 }

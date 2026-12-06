@@ -37,6 +37,8 @@ export const VALUE_PROPS: ValueProp[] = [
     description:
       "Bấm thanh toán là hàng được giữ cho bạn trong 15 phút, không lo bị người khác mua mất.",
     iconName: "credit-card",
+    badge: "Giữ chỗ 15 phút",
+    tone: "brand",
   },
   {
     id: "val-idempotent",
@@ -44,6 +46,8 @@ export const VALUE_PROPS: ValueProp[] = [
     description:
       "Mạng chập chờn hay lỡ tay bấm lại, đơn của bạn vẫn chỉ có một lần thanh toán.",
     iconName: "shield-check",
+    badge: "Chống trừ tiền kép",
+    tone: "ok",
   },
   {
     id: "val-refund",
@@ -51,5 +55,7 @@ export const VALUE_PROPS: ValueProp[] = [
     description:
       "Bạn không cần liên hệ ai: huỷ đơn trước khi giao, tiền được hoàn lại tự động.",
     iconName: "rotate-ccw",
+    badge: "Hoàn tiền tự động",
+    tone: "warn",
   },
 ];

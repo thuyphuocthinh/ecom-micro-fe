@@ -382,12 +382,15 @@ describe("HomePage Integration (shell-home)", () => {
     expect(
       screen.getByText("Hàng được giữ khi bạn thanh toán"),
     ).toBeInTheDocument();
+    expect(screen.getByText("Giữ chỗ 15 phút")).toBeInTheDocument();
     expect(
       screen.getByText("Bấm hai lần cũng chỉ trừ tiền một lần"),
     ).toBeInTheDocument();
+    expect(screen.getByText("Chống trừ tiền kép")).toBeInTheDocument();
     expect(
       screen.getByText("Huỷ đơn đã trả thì tiền tự quay về"),
     ).toBeInTheDocument();
+    expect(screen.getByText("Hoàn tiền tự động")).toBeInTheDocument();
   });
 
   it("a visitor who is not signed in adds the hero product to the cart of this browser (AC-4, AC-5)", async () => {
